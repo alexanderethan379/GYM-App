@@ -2,7 +2,7 @@ import type { ParsedSet } from '../domain/parser';
 import type { ExerciseSession } from '../domain/strength';
 import { baseRecord, nowIso } from '../lib/ids';
 import { db, PROFILE_ID, type Lean80DB } from './db';
-import { defaultExercises, defaultProfile, defaultProgramme } from './seed';
+import { defaultExercises, defaultProfile, defaultProgramme, originalProgramme } from './seed';
 import type { Block, Exercise, Profile, Programme, ProgrammeDay, Session, WeighIn, WorkoutSet } from './types';
 
 const alive = <T extends { deletedAt?: string }>(r: T): boolean => !r.deletedAt;
@@ -14,11 +14,11 @@ export async function ensureSeeded(database: Lean80DB = db): Promise<void> {
     const now = new Date();
     await database.profile.put(defaultProfile(now));
     await database.exercises.bulkPut(defaultExercises(now));
-    await database.programmes.put(defaultProgramme(now));
+    await database.programmes.bulkPut([defaultProgramme(now), originalProgramme(now)]);
     const block: Block = {
       ...baseRecord(now),
       id: 'block-current',
-      name: 'Current PPL (2 sets per exercise)',
+      name: 'Revised PPL (higher volume)',
       startDate: now.toISOString().slice(0, 10),
     };
     await database.blocks.put(block);

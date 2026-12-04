@@ -37,6 +37,8 @@ const START_WEIGHTS: Record<string, number> = {
   'ex-rdl': 80,
   'ex-leg-press': 140,
   'ex-abductor': 60,
+  'ex-hack-squat': 80,
+  'ex-hip-thrust': 70,
   'ex-cable-crunch': 40,
   'ex-kb-side-bend': 16,
 };

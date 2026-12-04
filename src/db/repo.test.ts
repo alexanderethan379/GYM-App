@@ -20,7 +20,7 @@ describe('repository', () => {
     await ensureSeeded(database);
     const profile = await getProfile(database);
     expect(profile.startWeightKg).toBe(72.5);
-    expect(await database.programmes.count()).toBe(1);
+    expect(await database.programmes.count()).toBe(2);
     expect(await database.exercises.count()).toBeGreaterThan(20);
   });
 

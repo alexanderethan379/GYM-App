@@ -70,6 +70,7 @@ const EXERCISES: Def[] = [
   ['ex-hack-squat', 'Hack squat', 'machine', ['quads'], ['glutes']],
   ['ex-bench-press', 'Bench press', 'barbell', ['chest'], ['triceps', 'front-delts']],
   ['ex-db-lateral', 'DB lateral raise', 'dumbbell', ['side-delts'], []],
+  ['ex-hip-thrust', 'Hip thrust', 'barbell', ['glutes'], ['hamstrings']],
 ];
 
 export function defaultExercises(now = new Date()): Exercise[] {
@@ -97,16 +98,78 @@ function pe(
   return { id: `${exerciseId}-slot`, exerciseId, sets, repMin, repMax, targetRir: 1, restSec };
 }
 
-/** Ethan's current 6-day PPL (each day runs twice a week). */
+/**
+ * Ethan's 6-day PPL (each day runs twice a week), revised on 04/12/2026 after
+ * the volume review: front raises swapped for lateral raises, lateral raises
+ * added to pull day, hack squat and hip thrust added, one extra set for
+ * chest, upper back, leg press and calves.
+ */
 export function defaultProgramme(now = new Date()): Programme {
   return {
     ...baseRecord(now),
     id: 'prog-ppl',
-    name: 'PPL ×2 (current)',
+    name: 'PPL ×2 (revised Dec 2026)',
     daysPerWeek: 6,
     days: [
       {
         id: 'day-push',
+        name: 'Push',
+        focus: 'push',
+        exercises: [
+          pe('ex-incline-db-press', 3, 5, 9, COMPOUND_REST),
+          pe('ex-pec-deck', 2, 5, 9),
+          pe('ex-decline-press', 2, 5, 9, COMPOUND_REST),
+          pe('ex-cable-lateral', 4, 8, 12),
+          pe('ex-sa-pushdown', 3, 5, 9),
+          pe('ex-overhead-ext', 2, 5, 9),
+        ],
+      },
+      {
+        id: 'day-pull',
+        name: 'Pull',
+        focus: 'pull',
+        exercises: [
+          pe('ex-wide-pulldown', 2, 5, 9, COMPOUND_REST),
+          pe('ex-close-pulldown', 2, 5, 9, COMPOUND_REST),
+          pe('ex-close-row', 3, 5, 9, COMPOUND_REST),
+          pe('ex-wide-row', 2, 5, 9, COMPOUND_REST),
+          pe('ex-rear-delt-fly', 2, 6, 12),
+          pe('ex-cable-lateral', 2, 8, 12),
+          pe('ex-hammer-curl', 2, 5, 9),
+          pe('ex-preacher-curl', 2, 5, 9),
+        ],
+      },
+      {
+        id: 'day-legs',
+        name: 'Legs',
+        focus: 'legs',
+        exercises: [
+          pe('ex-hack-squat', 3, 6, 10, COMPOUND_REST),
+          pe('ex-leg-press', 4, 5, 9, COMPOUND_REST),
+          pe('ex-rdl', 3, 5, 9, COMPOUND_REST),
+          pe('ex-hip-thrust', 2, 6, 10, COMPOUND_REST),
+          pe('ex-leg-extension', 3, 5, 9),
+          pe('ex-ham-curl', 3, 5, 9),
+          pe('ex-calf-raise', 4, 5, 9),
+          pe('ex-abductor', 3, 5, 9),
+          pe('ex-cable-crunch', 2, 8, 15),
+          pe('ex-kb-side-bend', 2, 8, 15),
+        ],
+      },
+    ],
+  };
+}
+
+/** The PPL as Ethan ran it before the Dec 2026 volume review, kept for block comparisons. */
+export function originalProgramme(now = new Date()): Programme {
+  return {
+    ...baseRecord(now),
+    id: 'prog-ppl-original',
+    name: 'PPL ×2 (original)',
+    daysPerWeek: 6,
+    days: [
+      {
+        id: 'orig-day-push',
         name: 'Push',
         focus: 'push',
         exercises: [
@@ -120,7 +183,7 @@ export function defaultProgramme(now = new Date()): Programme {
         ],
       },
       {
-        id: 'day-pull',
+        id: 'orig-day-pull',
         name: 'Pull',
         focus: 'pull',
         exercises: [
@@ -134,7 +197,7 @@ export function defaultProgramme(now = new Date()): Programme {
         ],
       },
       {
-        id: 'day-legs',
+        id: 'orig-day-legs',
         name: 'Legs',
         focus: 'legs',
         exercises: [
