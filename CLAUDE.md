@@ -3,8 +3,8 @@
 Personal, single-user, local-first training & nutrition coach PWA. The full product spec is in [SPEC.md](./SPEC.md); read it before changing behaviour.
 
 ## Stack
-- React 18 + TypeScript (strict) + Vite
-- Tailwind CSS (dark mode via `class`, dark by default)
+- React 19 + TypeScript 7 (strict) + Vite 8
+- Tailwind CSS 4 via @tailwindcss/vite (dark mode via `class`, dark by default)
 - vite-plugin-pwa (installable, offline app shell)
 - Dexie (IndexedDB) for all storage. No backend, no login, no paid APIs
 - Recharts for charts, Vitest for tests
@@ -15,7 +15,7 @@ Personal, single-user, local-first training & nutrition coach PWA. The full prod
 - `npm run dev` — dev server (add `--host` to open on a phone on the same Wi-Fi)
 - `npm test` — run Vitest once
 - `npm run build` — type-check and production build
-- `npm run lint` — ESLint
+- `npm run lint` — type-check only (no ESLint yet)
 
 ## Folder layout
 ```

@@ -1,0 +1,66 @@
+export const MUSCLES = [
+  'chest',
+  'front-delts',
+  'side-delts',
+  'rear-delts',
+  'lats',
+  'upper-back',
+  'biceps',
+  'triceps',
+  'forearms',
+  'quads',
+  'hamstrings',
+  'glutes',
+  'abductors',
+  'adductors',
+  'calves',
+  'abs',
+  'obliques',
+  'lower-back',
+] as const;
+
+export type Muscle = (typeof MUSCLES)[number];
+
+export const MUSCLE_LABELS: Record<Muscle, string> = {
+  chest: 'Chest',
+  'front-delts': 'Front delts',
+  'side-delts': 'Side delts',
+  'rear-delts': 'Rear delts',
+  lats: 'Lats',
+  'upper-back': 'Upper back',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  forearms: 'Forearms',
+  quads: 'Quads',
+  hamstrings: 'Hamstrings',
+  glutes: 'Glutes',
+  abductors: 'Abductors',
+  adductors: 'Adductors',
+  calves: 'Calves',
+  abs: 'Abs',
+  obliques: 'Obliques',
+  'lower-back': 'Lower back',
+};
+
+export type BodyRegion = 'upper' | 'lower' | 'core';
+
+export const MUSCLE_REGION: Record<Muscle, BodyRegion> = {
+  chest: 'upper',
+  'front-delts': 'upper',
+  'side-delts': 'upper',
+  'rear-delts': 'upper',
+  lats: 'upper',
+  'upper-back': 'upper',
+  biceps: 'upper',
+  triceps: 'upper',
+  forearms: 'upper',
+  quads: 'lower',
+  hamstrings: 'lower',
+  glutes: 'lower',
+  abductors: 'lower',
+  adductors: 'lower',
+  calves: 'lower',
+  abs: 'core',
+  obliques: 'core',
+  'lower-back': 'core',
+};
