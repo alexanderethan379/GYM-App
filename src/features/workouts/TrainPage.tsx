@@ -61,12 +61,13 @@ export function TrainPage(): ReactNode {
           )}
         </Card>
 
-        <nav className="grid grid-cols-2 gap-2">
+        <nav className="grid grid-cols-2 gap-2 [&>*:last-child:nth-child(odd)]:col-span-2">
           {[
             ['/programme', 'Programme'],
             ['/volume', 'Weekly volume'],
             ['/exercises', 'Exercises & PRs'],
             ['/plates', 'Plate calculator'],
+            ['/cardio', 'Cardio'],
           ].map(([to, label]) => (
             <Link
               key={to}

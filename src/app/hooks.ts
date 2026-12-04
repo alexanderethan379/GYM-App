@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useMemo } from 'react';
 import { mergeConfig, type CoachConfig } from '../coach/config';
 import { db, PROFILE_ID } from '../db/db';
 import { alive } from '../db/repo';
@@ -10,7 +11,9 @@ export function useProfile(): Profile | undefined {
 
 export function useCoachConfig(): CoachConfig {
   const profile = useProfile();
-  return mergeConfig(profile?.coachOverrides);
+  const overrides = profile?.coachOverrides;
+  // Memoised so hooks that depend on the config don't re-run every render.
+  return useMemo(() => mergeConfig(overrides), [overrides]);
 }
 
 export function useActiveProgramme(): Programme | undefined {

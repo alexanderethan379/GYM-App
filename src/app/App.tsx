@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { BodyPage } from '../features/body/BodyPage';
+import { CardioPage } from '../features/cardio/CardioPage';
+import { CoachSettingsPage } from '../features/settings/CoachSettingsPage';
 import { AddFoodPage } from '../features/nutrition/AddFoodPage';
 import { CustomFoodPage } from '../features/nutrition/CustomFoodPage';
 import { FoodPage } from '../features/nutrition/FoodPage';
@@ -68,7 +70,9 @@ export function App(): ReactNode {
             <Route path="/food/edit/:id" element={<CustomFoodPage />} />
             <Route path="/food/meals" element={<MealsPage />} />
             <Route path="/body" element={<BodyPage />} />
+            <Route path="/cardio" element={<CardioPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/coach" element={<CoachSettingsPage />} />
           </Routes>
         </main>
         <RestTimerBar />

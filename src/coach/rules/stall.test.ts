@@ -47,6 +47,20 @@ describe('stallRule', () => {
     expect(rec.message).toContain('deload');
   });
 
+  it('more reps on the weaker set counts as progress (double progression)', () => {
+    expect(
+      stallRule(
+        input([
+          session(1, [s(8, 65), s(6, 65)]),
+          session(4, [s(8, 65), s(6, 65)]),
+          session(8, [s(8, 65), s(7, 65)]),
+          session(11, [s(8, 65), s(7, 65)]),
+        ]),
+        DEFAULT_COACH_CONFIG,
+      ),
+    ).toBeNull();
+  });
+
   it('stays quiet when any recent session set a new best', () => {
     expect(
       stallRule(

@@ -58,6 +58,90 @@ export interface CoachConfig {
     /** Fastest weight loss the coach will ever plan for, % bodyweight per week. */
     maxLossPctPerWeek: number;
   };
+  /** SPEC 5a: when to train after eating. */
+  mealTiming: {
+    /** A meal is "large" at or above any of these. */
+    largeMealCarbsG: number;
+    largeMealKcal: number;
+    largeMealFatG: number;
+    /** A meal is "moderate" at or above this many carbs (below large). */
+    moderateMealCarbsG: number;
+    /** A "small snack" stays under the moderate carbs and at or under these. */
+    smallSnackMaxFatG: number;
+    smallSnackMaxFibreG: number;
+    /** Minutes from the end of the meal to the training window. */
+    largeWindowMin: Range;
+    moderateWindowMin: Range;
+    smallWindowMin: Range;
+    /** No meal for this long counts as training fasted. */
+    fastedHours: number;
+    /** Fast carbs to suggest before a fasted session, and how long before. */
+    preWorkoutCarbsG: Range;
+    preWorkoutLeadMin: Range;
+    /** Planned session length, used to check a window still fits before bed. */
+    sessionMinutes: number;
+    /** Finish training at least this long before bed. */
+    finishBeforeBedMin: number;
+  };
+  /** SPEC 5b: next meal and the end-of-day protein check. */
+  meals: {
+    /** Protein per feed, g per kg bodyweight (~0.4). */
+    proteinPerFeedGPerKg: number;
+    /** A meal with at least this much protein counts as a protein feed. */
+    minFeedProteinG: number;
+    /** Hours between protein feeds. */
+    feedGapHours: Range;
+    feedsPerDay: Range;
+    /** Eat within this many minutes of finishing a session. */
+    postWorkoutEatWithinMin: number;
+    postWorkoutCarbsGPerKg: number;
+    /** End-of-day check starts this many hours before bed. */
+    endOfDayHours: number;
+    /** Ignore protein shortfalls below this. */
+    proteinShortfallMinG: number;
+    /** Flag calories this far under target at the end of the day. */
+    kcalShortfallMin: number;
+  };
+  /** SPEC 5d: adaptive calorie target. */
+  adaptive: {
+    /** Days of food and weight data before the coach estimates TDEE. */
+    minDays: number;
+    /** Days in the window that must have food logged. */
+    minLoggedDays: number;
+    /** A day counts as logged above this many kcal. */
+    minLoggedDayKcal: number;
+    kcalPerKg: number;
+    /** No change while the weekly rate is within target ± this (% bodyweight/week). */
+    tolerancePctPerWeek: number;
+    /** Change per adjustment: small step, or large step when far off target. */
+    smallStepKcal: number;
+    largeStepKcal: number;
+    /** Hold changes while average intake is this far from the target in the wrong direction. */
+    adherenceKcal: number;
+    /** Days between adjustments. */
+    cooldownDays: number;
+  };
+  /** SPEC 3 and 5e: weekly cardio target and catch-up planning. */
+  cardio: {
+    weeklySessions: number;
+    weeklyMinutes: number;
+    /** Planned session length when catching up, and its limits. */
+    sessionMinutes: Range;
+    /** Max cardio sessions planned on one day. */
+    maxPerDay: number;
+    /** Estimated max HR = this − age; Zone 2 sits in the % range below. */
+    maxHrBase: number;
+    zone2PctMaxHr: Range;
+  };
+  /** SPEC 5f: fatigue flags. */
+  recovery: {
+    /** Exercises with fewer reps than last time before flagging fatigue. */
+    repDropExercises: number;
+    /** Sleep below this (hours) counts as poor. */
+    poorSleepHours: number;
+    /** Days of step data before the steps rule speaks. */
+    minStepDays: number;
+  };
 }
 
 export const DEFAULT_COACH_CONFIG: CoachConfig = {
@@ -101,29 +185,105 @@ export const DEFAULT_COACH_CONFIG: CoachConfig = {
     maxDeficitKcal: 500,
     maxLossPctPerWeek: 1,
   },
+  mealTiming: {
+    largeMealCarbsG: 60,
+    largeMealKcal: 700,
+    largeMealFatG: 25,
+    moderateMealCarbsG: 30,
+    smallSnackMaxFatG: 10,
+    smallSnackMaxFibreG: 5,
+    largeWindowMin: { min: 120, max: 180 },
+    moderateWindowMin: { min: 60, max: 120 },
+    smallWindowMin: { min: 30, max: 60 },
+    fastedHours: 4,
+    preWorkoutCarbsG: { min: 20, max: 40 },
+    preWorkoutLeadMin: { min: 30, max: 60 },
+    sessionMinutes: 75,
+    finishBeforeBedMin: 90,
+  },
+  meals: {
+    proteinPerFeedGPerKg: 0.4,
+    minFeedProteinG: 20,
+    feedGapHours: { min: 3, max: 5 },
+    feedsPerDay: { min: 4, max: 5 },
+    postWorkoutEatWithinMin: 90,
+    postWorkoutCarbsGPerKg: 0.8,
+    endOfDayHours: 4,
+    proteinShortfallMinG: 15,
+    kcalShortfallMin: 300,
+  },
+  adaptive: {
+    minDays: 14,
+    minLoggedDays: 11,
+    minLoggedDayKcal: 1000,
+    kcalPerKg: 7700,
+    tolerancePctPerWeek: 0.1,
+    smallStepKcal: 100,
+    largeStepKcal: 150,
+    adherenceKcal: 250,
+    cooldownDays: 7,
+  },
+  cardio: {
+    weeklySessions: 3,
+    weeklyMinutes: 120,
+    sessionMinutes: { min: 20, max: 60 },
+    maxPerDay: 1,
+    maxHrBase: 220,
+    zone2PctMaxHr: { min: 60, max: 70 },
+  },
+  recovery: {
+    repDropExercises: 2,
+    poorSleepHours: 6.5,
+    minStepDays: 3,
+  },
 };
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 export type CoachConfigOverrides = DeepPartial<CoachConfig>;
 
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function deepMerge(base: Record<string, unknown>, over: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(over)) {
+    if (v === undefined) continue;
+    const b = base[k];
+    out[k] = isPlainObject(b) && isPlainObject(v) ? deepMerge(b, v) : v;
+  }
+  return out;
+}
+
+/** Defaults with any Settings overrides on top. Sections added later keep their defaults. */
 export function mergeConfig(overrides: CoachConfigOverrides | undefined): CoachConfig {
   if (!overrides) return DEFAULT_COACH_CONFIG;
-  return {
-    training: {
-      ...DEFAULT_COACH_CONFIG.training,
-      ...overrides.training,
-      volumeTargets: {
-        ...DEFAULT_COACH_CONFIG.training.volumeTargets,
-        ...(overrides.training?.volumeTargets as CoachConfig['training']['volumeTargets'] | undefined),
-      },
-    } as CoachConfig['training'],
-    body: {
-      ...DEFAULT_COACH_CONFIG.body,
-      ...overrides.body,
-    } as CoachConfig['body'],
-    nutrition: { ...DEFAULT_COACH_CONFIG.nutrition, ...overrides.nutrition },
-    guardrails: { ...DEFAULT_COACH_CONFIG.guardrails, ...overrides.guardrails },
-  };
+  return deepMerge(
+    DEFAULT_COACH_CONFIG as unknown as Record<string, unknown>,
+    overrides as Record<string, unknown>,
+  ) as unknown as CoachConfig;
+}
+
+/** Sets one value inside the overrides by path, e.g. ["cardio", "weeklyMinutes"]. Returns a new object. */
+export function setOverride(
+  overrides: CoachConfigOverrides | undefined,
+  path: readonly string[],
+  value: number | undefined,
+): CoachConfigOverrides {
+  const root: Record<string, unknown> = { ...(overrides as Record<string, unknown> | undefined) };
+  let cur = root;
+  path.forEach((key, i) => {
+    if (i === path.length - 1) {
+      if (value === undefined) delete cur[key];
+      else cur[key] = value;
+      return;
+    }
+    const next = cur[key];
+    const copy: Record<string, unknown> = isPlainObject(next) ? { ...next } : {};
+    cur[key] = copy;
+    cur = copy;
+  });
+  return root as CoachConfigOverrides;
 }
 
 export function volumeTargetFor(config: CoachConfig, muscle: Muscle, priority: readonly Muscle[]): Range {

@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useCoachConfig, useProfile } from '../../app/hooks';
 import { loadDemoData, resetAllData } from '../../db/demo';
 import { ensureSeeded, updateProfile } from '../../db/repo';
-import type { Equipment, Profile, Weekday } from '../../db/types';
+import type { Equipment, Profile, TimeWindow, Weekday } from '../../db/types';
 import { Button, Card, Empty, Input, Label, PageHeader } from '../../ui/kit';
 
 type NumKey = 'age' | 'heightCm' | 'startWeightKg' | 'goalWeightKg' | 'activityFactor' | 'dailyStepTarget' | 'barKg' | 'defaultRestSec';
@@ -54,11 +55,20 @@ export function SettingsPage(): ReactNode {
               <Input type="time" defaultValue={profile.bedTime} onBlur={(e) => void updateProfile({ bedTime: e.target.value })} />
             </label>
           </div>
-          <p className="text-xs text-muted">
-            Unavailable: {profile.unavailable.map((u) => `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][u.day]} ${u.start}–${u.end}`).join(', ')}.
-            Editing these comes with the coach in Phase 3.
-          </p>
         </Card>
+
+        <UnavailableSettings />
+
+        <Link
+          to="/settings/coach"
+          className="flex min-h-14 items-center justify-between rounded-2xl border border-line bg-surface px-4 font-semibold active:bg-surface-2"
+        >
+          <span>
+            Coach settings
+            <span className="block text-xs font-normal text-muted">Calorie target, meal timing, cardio target and every other threshold</span>
+          </span>
+          <span className="text-accent">›</span>
+        </Link>
 
         <NutritionSettings />
 
@@ -189,6 +199,45 @@ function NutritionSettings(): ReactNode {
         Ranges from the spec: protein 1.8–2.2 g/kg, fat at least 0.8 g/kg. Calories can never be set below your BMR. A day with a logged workout always
         counts as a training day.
       </p>
+    </Card>
+  );
+}
+
+/** Times the coach never plans training in (e.g. work). */
+function UnavailableSettings(): ReactNode {
+  const profile = useProfile();
+  if (!profile) return null;
+  const rows = profile.unavailable;
+  const save = (next: TimeWindow[]): void => void updateProfile({ unavailable: next });
+  const update = (i: number, patch: Partial<TimeWindow>): void => save(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  return (
+    <Card className="space-y-3">
+      <h2 className="font-semibold">Unavailable times</h2>
+      <p className="text-xs text-muted">The coach won't suggest training during these (e.g. work).</p>
+      {rows.map((r, i) => (
+        <div key={`${i}-${r.day}-${r.start}-${r.end}`} className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2">
+          <select
+            className="min-h-12 rounded-xl border border-line bg-surface-2 px-2 text-white"
+            aria-label="Day"
+            value={r.day}
+            onChange={(e) => update(i, { day: Number(e.target.value) as Weekday })}
+          >
+            {WEEKDAYS.map((d, n) => (
+              <option key={d} value={n}>
+                {d}
+              </option>
+            ))}
+          </select>
+          <Input type="time" aria-label="From" defaultValue={r.start} onBlur={(e) => e.target.value && update(i, { start: e.target.value })} />
+          <Input type="time" aria-label="To" defaultValue={r.end} onBlur={(e) => e.target.value && update(i, { end: e.target.value })} />
+          <button type="button" className="min-h-11 min-w-11 text-muted" aria-label="Remove" onClick={() => save(rows.filter((_, j) => j !== i))}>
+            ✕
+          </button>
+        </div>
+      ))}
+      <Button className="w-full" onClick={() => save([...rows, { day: 1, start: '09:00', end: '17:00' }])}>
+        Add a time
+      </Button>
     </Card>
   );
 }

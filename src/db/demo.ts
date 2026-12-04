@@ -4,8 +4,11 @@ import { db, type Lean80DB } from './db';
 import { defaultExercises, defaultProgramme } from './seed';
 import { macrosForGrams, type Quantity } from '../domain/nutrition';
 import { ensureStarterFoods } from './nutritionRepo';
+import { clearCalorieTarget } from './coachRepo';
 import { starterFoods } from './starterFoods';
-import type { Equipment, Exercise, Food, FoodEntry, Programme, SavedMeal, Session, WeighIn, WorkoutSet } from './types';
+import type { CardioSession, CheckIn, Equipment, Exercise, Food, FoodEntry, Programme, SavedMeal, Session, WeighIn, WorkoutSet } from './types';
+import { dayKey } from '../lib/format';
+import { estimateCardioKcal } from '../domain/cardio';
 
 /** Small deterministic PRNG so demo data is the same every time. */
 function mulberry32(seed: number): () => number {
@@ -65,11 +68,17 @@ export interface DemoData {
   weighIns: WeighIn[];
   foodEntries: FoodEntry[];
   savedMeals: SavedMeal[];
+  cardio: CardioSession[];
+  checkIns: CheckIn[];
 }
 
 /**
- * 21 days ending yesterday: daily weigh-ins drifting up ~0.2 kg/week, and a
- * 6-day PPL rotation (Sunday off) progressing with double progression.
+ * 21 days ending yesterday: daily weigh-ins drifting up ~0.3 kg/week (a bit
+ * fast, so the adaptive coach has something to say), a 6-day PPL rotation
+ * (Sunday off) progressing with double progression, 3 cardio sessions a week
+ * except this week, and daily sleep/steps check-ins. The last session shows
+ * a dip on two exercises and last night's sleep was short, so the fatigue
+ * check fires too.
  */
 export function generateDemoData(
   now: Date,
@@ -90,13 +99,15 @@ export function generateDemoData(
   // Per-exercise double-progression state.
   const state = new Map<string, { kg: number; reps: number[] }>();
   let dayIndex = 0;
+  let lastSessionDay = days - 1;
+  while (lastSessionDay > 0 && addDays(first, lastSessionDay).getDay() === 0) lastSessionDay--;
 
   for (let i = 0; i < days; i++) {
     const date = addDays(first, i);
 
     // Weigh-in at 07:30 (skip ~1 in 10 days, like real life).
     if (rand() > 0.1 || i >= days - 3) {
-      const trend = 72.2 + (i * 0.2) / 7;
+      const trend = 72.2 + (i * 0.3) / 7;
       const noise = (rand() - 0.5) * 0.5;
       const at = new Date(date);
       at.setHours(7, 30, 0, 0);
@@ -126,7 +137,11 @@ export function generateDemoData(
       const ex = byId.get(slot.exerciseId);
       if (!ex) continue;
       let st = state.get(ex.id);
-      if (!st) {
+      const prev = st;
+      if (i === lastSessionDay && prev && day.exercises.indexOf(slot) < 2) {
+        // A flat day: one rep down on every set at the same weight.
+        st = { kg: prev.kg, reps: prev.reps.map((r) => Math.max(1, r - 1)) };
+      } else if (!st) {
         st = {
           kg: START_WEIGHTS[ex.id] ?? 20,
           reps: Array.from({ length: slot.sets }, (_, k) => Math.max(slot.repMin, slot.repMax - 2 - k)),
@@ -163,7 +178,59 @@ export function generateDemoData(
   }
 
   const { foodEntries, savedMeals } = generateDemoFood(now, sessions, starterFoods(now), days);
-  return { sessions, sets, weighIns, foodEntries, savedMeals };
+  const { cardio, checkIns } = generateDemoCardioAndCheckIns(now, sessions, days);
+  return { sessions, sets, weighIns, foodEntries, savedMeals, cardio, checkIns };
+}
+
+/**
+ * Cardio: Zone 2 three times a week (incline walk after push, bike after
+ * pull, walk on Saturday), none yet this week so the catch-up plan shows.
+ * Check-ins: 6.5–8.5 h sleep and 7–12k steps, with a short night last night.
+ */
+export function generateDemoCardioAndCheckIns(
+  now: Date,
+  sessions: Session[],
+  days = 21,
+): { cardio: CardioSession[]; checkIns: CheckIn[] } {
+  const rand = mulberry32(120);
+  const today = startOfDay(now);
+  const first = addDays(today, -days);
+  const thisWeek = addDays(today, -((today.getDay() + 6) % 7));
+  const cardio: CardioSession[] = [];
+  const checkIns: CheckIn[] = [];
+  const plan: Record<number, [type: string, km: number]> = { 1: ['incline walk', 3.2], 3: ['bike', 14], 6: ['walk', 3.8] };
+
+  for (let i = 0; i < days; i++) {
+    const date = addDays(first, i);
+    const c = plan[date.getDay()];
+    if (c && date < thisWeek) {
+      const session = sessions.find((s) => startOfDay(new Date(s.at)).getTime() === date.getTime());
+      const at = session?.finishedAt ? new Date(session.finishedAt) : new Date(new Date(date).setHours(10, 0, 0, 0));
+      const minutes = 40;
+      cardio.push({
+        ...baseRecord(at),
+        at: at.toISOString(),
+        type: c[0],
+        minutes,
+        km: c[1],
+        avgHr: 128 + Math.floor(rand() * 10),
+        intensity: 'zone2',
+        kcal: estimateCardioKcal(c[0], 'zone2', minutes, 72.5),
+      });
+    }
+    const at = new Date(new Date(date).setHours(8, 0, 0, 0));
+    checkIns.push({
+      ...baseRecord(at),
+      day: dayKey(date),
+      sleepHours: Math.round((6.5 + rand() * 2) * 4) / 4,
+      steps: Math.round((7000 + rand() * 5000) / 100) * 100,
+      creatine: true,
+    });
+  }
+  // Last night: a short one.
+  const at = new Date(new Date(today).setHours(8, 0, 0, 0));
+  checkIns.push({ ...baseRecord(at), day: dayKey(today), sleepHours: 5.5, creatine: true });
+  return { cardio, checkIns };
 }
 
 type Item = [foodId: string, amount: number, unit?: Quantity['unit']];
@@ -286,7 +353,16 @@ export async function loadDemoData(database: Lean80DB = db, now = new Date()): P
   const exercises = await database.exercises.toArray();
   const data = generateDemoData(now, programme, exercises.length ? exercises : defaultExercises(now));
   await ensureStarterFoods(database, now);
-  const tables = [database.sessions, database.sets, database.weighIns, database.foodEntries, database.savedMeals, database.foods];
+  const tables = [
+    database.sessions,
+    database.sets,
+    database.weighIns,
+    database.foodEntries,
+    database.savedMeals,
+    database.foods,
+    database.cardio,
+    database.checkIns,
+  ];
   await database.transaction('rw', tables, async () => {
     await Promise.all([
       database.sessions.clear(),
@@ -294,12 +370,16 @@ export async function loadDemoData(database: Lean80DB = db, now = new Date()): P
       database.weighIns.clear(),
       database.foodEntries.clear(),
       database.savedMeals.clear(),
+      database.cardio.clear(),
+      database.checkIns.clear(),
     ]);
     await database.sessions.bulkPut(data.sessions);
     await database.sets.bulkPut(data.sets);
     await database.weighIns.bulkPut(data.weighIns);
     await database.foodEntries.bulkPut(data.foodEntries);
     await database.savedMeals.bulkPut(data.savedMeals);
+    await database.cardio.bulkPut(data.cardio);
+    await database.checkIns.bulkPut(data.checkIns);
     // Recents and favourites follow the demo diary.
     const lastUsed = new Map<string, { at: string; n: number; q?: Quantity }>();
     for (const e of data.foodEntries) {
@@ -314,6 +394,8 @@ export async function loadDemoData(database: Lean80DB = db, now = new Date()): P
       ['food-greek-yoghurt', 'food-whey'].map((key) => ({ key, changes: { favourite: true } })),
     );
   });
+  // Start the demo from the formula target so the adaptive coach can propose a change.
+  await clearCalorieTarget(database);
   return data;
 }
 

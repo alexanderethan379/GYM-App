@@ -14,7 +14,8 @@ export interface StallInput {
 
 /**
  * Flags an exercise when the last N sessions (default 3) all failed to beat
- * the best estimated 1RM from before them, and suggests the most fitting fix.
+ * both the best estimated 1RM and the best volume from before them, and
+ * suggests the most fitting fix.
  */
 export function stallRule(input: StallInput, config: CoachConfig): Recommendation | null {
   const n = config.training.stallSessions;
@@ -26,6 +27,10 @@ export function stallRule(input: StallInput, config: CoachConfig): Recommendatio
   const bestBefore = Math.max(...before.map((s) => s.e1rm));
   const bestRecent = Math.max(...recent.map((s) => s.e1rm));
   if (bestRecent > bestBefore) return null;
+  // Double progression adds reps to the weaker sets first, which doesn't move
+  // e1RM; more total work at the same weights still counts as progress.
+  const bestVolumeBefore = Math.max(...before.map((s) => s.volume));
+  if (Math.max(...recent.map((s) => s.volume)) > bestVolumeBefore) return null;
 
   const first = recent[0]!.e1rm;
   const last = recent[recent.length - 1]!.e1rm;
@@ -45,6 +50,7 @@ export function stallRule(input: StallInput, config: CoachConfig): Recommendatio
       `Best e1RM before: ${formatNumber(bestBefore)} kg`,
       `Last ${n} sessions: ${recent.map((s) => formatNumber(s.e1rm)).join(', ')} kg e1RM`,
       declining ? 'Estimated 1RM is trending down' : 'Estimated 1RM is flat',
+      `No volume record either (best ${formatNumber(bestVolumeBefore, 0)} kg lifted in a session)`,
     ],
   };
 }

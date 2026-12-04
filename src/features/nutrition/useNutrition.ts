@@ -15,7 +15,7 @@ export function useDayEntries(day: Date): FoodEntry[] | undefined {
 
 /**
  * Today's targets: trend weight (or latest / profile weight), training vs
- * rest day, and the coach config. Adaptive calories arrive in Phase 3.
+ * rest day, the coach config, and the adaptive calorie target if one is set.
  */
 export function useMacroTargets(day: Date): MacroTargets | undefined {
   const profile = useProfile();
@@ -39,6 +39,7 @@ export function useMacroTargets(day: Date): MacroTargets | undefined {
       stats: { sex: profile.sex, age: profile.age, heightCm: profile.heightCm, activityFactor: profile.activityFactor, weightKg },
       weightSource: source,
       dayType: dayTypeFor(new Date(key), data.hasSession, profile.restDays ?? [0]),
+      ...(profile.calorieTargetKcal !== undefined && { baseKcal: profile.calorieTargetKcal }),
     },
     config,
   );

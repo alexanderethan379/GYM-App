@@ -54,3 +54,26 @@ export function formatDuration(totalSeconds: number): string {
   const s = Math.max(0, Math.round(totalSeconds));
   return `${Math.floor(s / 60)}:${pad(s % 60)}`;
 }
+
+/** Thousands separator for kcal, e.g. 3,100. */
+export function formatThousands(n: number): string {
+  return Math.round(n).toLocaleString('en-GB');
+}
+
+const LONG_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+
+/** "Monday" */
+export function formatWeekday(d: Date | string, short = false): string {
+  const date = typeof d === 'string' ? new Date(d) : d;
+  return short ? DAY_NAMES[date.getDay()]! : LONG_DAY_NAMES[date.getDay()]!;
+}
+
+/** "14:00–15:00" */
+export function formatTimeRange(a: Date, b: Date): string {
+  return `${formatTime(a)}–${formatTime(b)}`;
+}
+
+/** Rounds to the nearest multiple of `step`, e.g. 29 g → 30 g. */
+export function roundTo(n: number, step: number): number {
+  return Math.round(n / step) * step;
+}
