@@ -12,6 +12,7 @@ import { cardioRule } from './rules/cardio';
 import { fatigueRule, type FatigueInput } from './rules/fatigue';
 import { applyCalorieGuardrails } from './rules/guardrails';
 import { macroTargets, mifflinStJeorBmr, type MacroTargets } from './rules/macroTargets';
+import { waistRule, type MeasurementLike } from './rules/measurements';
 import { nextMealRules } from './rules/nextMeal';
 import { stallRule } from './rules/stall';
 import { trainingWindowRule } from './rules/trainingWindow';
@@ -56,6 +57,8 @@ export interface CoachInput {
   exercises: readonly { id: string; name: string; repMin: number; repMax: number; history: ExerciseSession[] }[];
   /** Hard sets per muscle logged this week. */
   weekMuscleSets?: MuscleSets;
+  /** Body measurements (waist etc.), any order. */
+  measurements?: readonly MeasurementLike[];
 }
 
 export interface CoachResult {
@@ -179,6 +182,7 @@ export function runCoach(input: CoachInput, config: CoachConfig): CoachResult {
     weightJumpRule(input.weighIns, now, config),
     rapidLossRule(input.weighIns, now, config),
     stepsRule(input.checkIns, profile.dailyStepTarget, config),
+    waistRule(input.measurements ?? [], input.weighIns, config),
   ];
 
   // Fatigue only matters before the next session, and within a few days.

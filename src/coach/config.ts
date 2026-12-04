@@ -142,6 +142,23 @@ export interface CoachConfig {
     /** Days of step data before the steps rule speaks. */
     minStepDays: number;
   };
+  /** SPEC 4: waist vs weight (fat-gain check). */
+  measurements: {
+    /** Compare the latest waist measurement with one at least this many days older. */
+    minDaysBetween: number;
+    /** Ignore waist changes smaller than this (tape noise), cm. */
+    minWaistChangeCm: number;
+  };
+  /** SPEC 7: weekly review. */
+  review: {
+    /** Hour on Sunday from which the review counts as ready (24 h). */
+    readyFromHour: number;
+  };
+  /** In-app nudges (Phase 4 reminders). */
+  nudges: {
+    /** Weigh-in nudge shows from wake time until this hour. */
+    weighInUntilHour: number;
+  };
 }
 
 export const DEFAULT_COACH_CONFIG: CoachConfig = {
@@ -235,6 +252,16 @@ export const DEFAULT_COACH_CONFIG: CoachConfig = {
     repDropExercises: 2,
     poorSleepHours: 6.5,
     minStepDays: 3,
+  },
+  measurements: {
+    minDaysBetween: 14,
+    minWaistChangeCm: 1,
+  },
+  review: {
+    readyFromHour: 12,
+  },
+  nudges: {
+    weighInUntilHour: 12,
   },
 };
 

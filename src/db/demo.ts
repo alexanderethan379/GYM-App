@@ -1,12 +1,12 @@
 import { addDays, startOfDay } from '../lib/dates';
 import { baseRecord } from '../lib/ids';
-import { db, type Lean80DB } from './db';
-import { defaultExercises, defaultProgramme } from './seed';
+import { db, PROFILE_ID, type Lean80DB } from './db';
+import { defaultExercises, defaultProgramme, originalProgramme } from './seed';
 import { macrosForGrams, type Quantity } from '../domain/nutrition';
 import { ensureStarterFoods } from './nutritionRepo';
 import { clearCalorieTarget } from './coachRepo';
 import { starterFoods } from './starterFoods';
-import type { CardioSession, CheckIn, Equipment, Exercise, Food, FoodEntry, Programme, SavedMeal, Session, WeighIn, WorkoutSet } from './types';
+import type { Block, CardioSession, CheckIn, Equipment, Exercise, Food, FoodEntry, Measurement, Programme, SavedMeal, Session, WeighIn, WorkoutSet } from './types';
 import { dayKey } from '../lib/format';
 import { estimateCardioKcal } from '../domain/cardio';
 
@@ -62,6 +62,19 @@ const INCREMENT: Record<Equipment, number> = {
   other: 2.5,
 };
 
+export interface DemoOptions {
+  /** Trend weight on the first day, and weekly gain (kg). */
+  startKg?: number;
+  gainPerWeek?: number;
+  /** Multiplier on every starting load (an earlier, weaker block). */
+  loadScale?: number;
+  /** Make the last session flat on two exercises (for the fatigue check). */
+  dipLastSession?: boolean;
+  /** Chance of adding a rep to the weakest set each session. */
+  progressChance?: number;
+  seed?: number;
+}
+
 export interface DemoData {
   sessions: Session[];
   sets: WorkoutSet[];
@@ -86,8 +99,10 @@ export function generateDemoData(
   exercises: Exercise[] = defaultExercises(now),
   blockId = 'block-current',
   days = 21,
+  opts: DemoOptions = {},
 ): DemoData {
-  const rand = mulberry32(80);
+  const { startKg = 72.2, gainPerWeek = 0.3, loadScale = 1, dipLastSession = true, progressChance = 0.75, seed = 80 } = opts;
+  const rand = mulberry32(seed);
   const byId = new Map(exercises.map((e) => [e.id, e]));
   const today = startOfDay(now);
   const first = addDays(today, -days);
@@ -107,7 +122,7 @@ export function generateDemoData(
 
     // Weigh-in at 07:30 (skip ~1 in 10 days, like real life).
     if (rand() > 0.1 || i >= days - 3) {
-      const trend = 72.2 + (i * 0.3) / 7;
+      const trend = startKg + (i * gainPerWeek) / 7;
       const noise = (rand() - 0.5) * 0.5;
       const at = new Date(date);
       at.setHours(7, 30, 0, 0);
@@ -138,12 +153,13 @@ export function generateDemoData(
       if (!ex) continue;
       let st = state.get(ex.id);
       const prev = st;
-      if (i === lastSessionDay && prev && day.exercises.indexOf(slot) < 2) {
+      if (dipLastSession && i === lastSessionDay && prev && day.exercises.indexOf(slot) < 2) {
         // A flat day: one rep down on every set at the same weight.
         st = { kg: prev.kg, reps: prev.reps.map((r) => Math.max(1, r - 1)) };
       } else if (!st) {
+        const inc = INCREMENT[ex.equipment];
         st = {
-          kg: START_WEIGHTS[ex.id] ?? 20,
+          kg: loadScale === 1 ? (START_WEIGHTS[ex.id] ?? 20) : Math.round(((START_WEIGHTS[ex.id] ?? 20) * loadScale) / inc) * inc,
           reps: Array.from({ length: slot.sets }, (_, k) => Math.max(slot.repMin, slot.repMax - 2 - k)),
         };
       } else if (st.reps.every((r) => r >= slot.repMax) && !STALLERS.has(ex.id)) {
@@ -154,7 +170,7 @@ export function generateDemoData(
         // Add a rep to the weakest set most sessions.
         const reps = [...st.reps];
         const weakest = reps.indexOf(Math.min(...reps));
-        if (rand() > 0.25) reps[weakest] = Math.min(slot.repMax, reps[weakest]! + 1);
+        if (rand() > 1 - progressChance) reps[weakest] = Math.min(slot.repMax, reps[weakest]! + 1);
         if (rand() > 0.6) reps[0] = Math.min(slot.repMax, reps[0]! + 1);
         st = { kg: st.kg, reps };
       }
@@ -219,17 +235,21 @@ export function generateDemoCardioAndCheckIns(
       });
     }
     const at = new Date(new Date(date).setHours(8, 0, 0, 0));
+    const sleepHours = Math.round((6.5 + rand() * 2) * 4) / 4;
+    const steps = Math.round((7000 + rand() * 5000) / 100) * 100;
     checkIns.push({
       ...baseRecord(at),
       day: dayKey(date),
-      sleepHours: Math.round((6.5 + rand() * 2) * 4) / 4,
-      steps: Math.round((7000 + rand() * 5000) / 100) * 100,
-      creatine: true,
+      sleepHours,
+      steps,
+      energy: sleepHours >= 8 ? 5 : sleepHours >= 7.25 ? 4 : 3,
+      waterL: Math.round((2 + (steps % 1000) / 1000) * 10) / 10,
+      creatine: date.getDay() !== 3, // forgets on Wednesdays
     });
   }
   // Last night: a short one.
   const at = new Date(new Date(today).setHours(8, 0, 0, 0));
-  checkIns.push({ ...baseRecord(at), day: dayKey(today), sleepHours: 5.5, creatine: true });
+  checkIns.push({ ...baseRecord(at), day: dayKey(today), sleepHours: 5.5, energy: 2, creatine: true });
   return { cardio, checkIns };
 }
 
@@ -347,11 +367,85 @@ export function generateDemoFood(
   return { foodEntries: entries, savedMeals: [usual] };
 }
 
-/** Replaces workouts, weigh-ins, food diary and saved meals with demo data. Profile, programme and foods are kept. */
-export async function loadDemoData(database: Lean80DB = db, now = new Date()): Promise<DemoData> {
+export interface DemoHistory extends DemoData {
+  blocks: Block[];
+  measurements: Measurement[];
+}
+
+/**
+ * Six weeks of history in two blocks: weeks 1–3 on the original (lower
+ * volume) PPL, weeks 4–6 on the revised PPL (the 3-week demo above), so the
+ * block comparison and weekly charts have something to show. Weekly
+ * measurements on Saturday mornings, waist rising more slowly than weight.
+ */
+export function generateDemoHistory(
+  now: Date,
+  programme: Programme = defaultProgramme(now),
+  original: Programme = originalProgramme(now),
+  exercises: Exercise[] = defaultExercises(now),
+): DemoHistory {
+  const today = startOfDay(now);
+  const split = addDays(today, -21);
+  const recent = generateDemoData(now, programme, exercises, 'block-current');
+  const earlier = generateDemoData(addDays(now, -21), original, exercises, 'block-low-volume', 21, {
+    startKg: 71.6,
+    gainPerWeek: 0.2,
+    loadScale: 0.85,
+    dipLastSession: false,
+    progressChance: 0.4,
+    seed: 7,
+  });
+  const before = <T extends { at: string }>(rows: T[]): T[] => rows.filter((r) => new Date(r.at) < split);
+  const blocks: Block[] = [
+    {
+      ...baseRecord(addDays(today, -42)),
+      id: 'block-low-volume',
+      name: 'Original PPL (lower volume)',
+      startDate: dayKey(addDays(today, -42)),
+      endDate: dayKey(addDays(today, -22)),
+      notes: 'About 2 sets × 2 exercises per muscle. Side delts and legs under target.',
+    },
+    { ...baseRecord(split), id: 'block-current', name: 'Revised PPL (higher volume)', startDate: dayKey(split) },
+  ];
+  const measurements: Measurement[] = [];
+  for (let i = 0; i < 42; i++) {
+    const date = addDays(today, -42 + i);
+    if (date.getDay() !== 6) continue;
+    const at = new Date(date);
+    at.setHours(7, 40, 0, 0);
+    const w = i / 7;
+    measurements.push({
+      ...baseRecord(at),
+      at: at.toISOString(),
+      waistCm: Math.round((77 + w * 0.2) * 10) / 10,
+      chestCm: Math.round((98 + w * 0.3) * 10) / 10,
+      armCm: Math.round((35 + w * 0.12) * 10) / 10,
+      thighCm: Math.round((55 + w * 0.2) * 10) / 10,
+    });
+  }
+  return {
+    sessions: [...before(earlier.sessions), ...recent.sessions],
+    sets: [...before(earlier.sets), ...recent.sets],
+    weighIns: [...before(earlier.weighIns), ...recent.weighIns],
+    foodEntries: [...before(earlier.foodEntries), ...recent.foodEntries],
+    savedMeals: recent.savedMeals,
+    cardio: [...before(earlier.cardio), ...recent.cardio],
+    checkIns: [...earlier.checkIns.filter((c) => c.day < dayKey(split)), ...recent.checkIns],
+    blocks,
+    measurements,
+  };
+}
+
+/**
+ * Replaces workouts, weigh-ins, food diary, saved meals, cardio, check-ins,
+ * measurements, blocks and saved reviews with demo data. Profile,
+ * programmes, foods and photos are kept.
+ */
+export async function loadDemoData(database: Lean80DB = db, now = new Date()): Promise<DemoHistory> {
   const programme = (await database.programmes.get('prog-ppl')) ?? defaultProgramme(now);
+  const original = (await database.programmes.get('prog-ppl-original')) ?? originalProgramme(now);
   const exercises = await database.exercises.toArray();
-  const data = generateDemoData(now, programme, exercises.length ? exercises : defaultExercises(now));
+  const data = generateDemoHistory(now, programme, original, exercises.length ? exercises : defaultExercises(now));
   await ensureStarterFoods(database, now);
   const tables = [
     database.sessions,
@@ -362,6 +456,10 @@ export async function loadDemoData(database: Lean80DB = db, now = new Date()): P
     database.foods,
     database.cardio,
     database.checkIns,
+    database.measurements,
+    database.blocks,
+    database.reviews,
+    database.profile,
   ];
   await database.transaction('rw', tables, async () => {
     await Promise.all([
@@ -372,6 +470,9 @@ export async function loadDemoData(database: Lean80DB = db, now = new Date()): P
       database.savedMeals.clear(),
       database.cardio.clear(),
       database.checkIns.clear(),
+      database.measurements.clear(),
+      database.blocks.clear(),
+      database.reviews.clear(),
     ]);
     await database.sessions.bulkPut(data.sessions);
     await database.sets.bulkPut(data.sets);
@@ -380,6 +481,9 @@ export async function loadDemoData(database: Lean80DB = db, now = new Date()): P
     await database.savedMeals.bulkPut(data.savedMeals);
     await database.cardio.bulkPut(data.cardio);
     await database.checkIns.bulkPut(data.checkIns);
+    await database.measurements.bulkPut(data.measurements);
+    await database.blocks.bulkPut(data.blocks);
+    await database.profile.update(PROFILE_ID, { activeBlockId: 'block-current', activeProgrammeId: programme.id });
     // Recents and favourites follow the demo diary.
     const lastUsed = new Map<string, { at: string; n: number; q?: Quantity }>();
     for (const e of data.foodEntries) {

@@ -5,6 +5,8 @@ import { loadDemoData, resetAllData } from '../../db/demo';
 import { ensureSeeded, updateProfile } from '../../db/repo';
 import type { Equipment, Profile, TimeWindow, Weekday } from '../../db/types';
 import { Button, Card, Empty, Input, Label, PageHeader } from '../../ui/kit';
+import { DataSettings } from './DataSettings';
+import { RemindersSettings } from './RemindersSettings';
 
 type NumKey = 'age' | 'heightCm' | 'startWeightKg' | 'goalWeightKg' | 'activityFactor' | 'dailyStepTarget' | 'barKg' | 'defaultRestSec';
 
@@ -92,9 +94,12 @@ export function SettingsPage(): ReactNode {
           </div>
         </Card>
 
+        <RemindersSettings />
+
+        <DataSettings />
+
         <Card className="space-y-3">
-          <h2 className="font-semibold">Data</h2>
-          <p className="text-sm text-muted">Everything is stored on this device only.</p>
+          <h2 className="font-semibold">Demo and reset</h2>
           {confirm === 'demo' ? (
             <Button
               variant="danger"
@@ -102,15 +107,15 @@ export function SettingsPage(): ReactNode {
               onClick={() =>
                 void loadDemoData().then((d) => {
                   setConfirm(null);
-                  setStatus(`Loaded ${d.sessions.length} workouts, ${d.weighIns.length} weigh-ins and ${d.foodEntries.length} food entries.`);
+                  setStatus(`Loaded ${d.sessions.length} workouts in ${d.blocks.length} blocks, ${d.weighIns.length} weigh-ins, ${d.foodEntries.length} food entries and ${d.measurements.length} measurements.`);
                 })
               }
             >
-              Replace my workouts, weigh-ins and food diary with demo data
+              Replace my workouts, weigh-ins, food diary, cardio, check-ins, measurements and blocks with demo data
             </Button>
           ) : (
             <Button className="w-full" onClick={() => setConfirm('demo')}>
-              Load demo data (3 weeks)
+              Load demo data (6 weeks)
             </Button>
           )}
           {confirm === 'reset' ? (
@@ -215,9 +220,9 @@ function UnavailableSettings(): ReactNode {
       <h2 className="font-semibold">Unavailable times</h2>
       <p className="text-xs text-muted">The coach won't suggest training during these (e.g. work).</p>
       {rows.map((r, i) => (
-        <div key={`${i}-${r.day}-${r.start}-${r.end}`} className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2">
+        <div key={`${i}-${r.day}-${r.start}-${r.end}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
           <select
-            className="min-h-12 rounded-xl border border-line bg-surface-2 px-2 text-white"
+            className="min-h-12 min-w-0 rounded-xl border border-line bg-surface-2 px-2 text-white"
             aria-label="Day"
             value={r.day}
             onChange={(e) => update(i, { day: Number(e.target.value) as Weekday })}
@@ -228,8 +233,8 @@ function UnavailableSettings(): ReactNode {
               </option>
             ))}
           </select>
-          <Input type="time" aria-label="From" defaultValue={r.start} onBlur={(e) => e.target.value && update(i, { start: e.target.value })} />
-          <Input type="time" aria-label="To" defaultValue={r.end} onBlur={(e) => e.target.value && update(i, { end: e.target.value })} />
+          <Input type="time" className="min-w-0 px-2" aria-label="From" defaultValue={r.start} onBlur={(e) => e.target.value && update(i, { start: e.target.value })} />
+          <Input type="time" className="min-w-0 px-2" aria-label="To" defaultValue={r.end} onBlur={(e) => e.target.value && update(i, { end: e.target.value })} />
           <button type="button" className="min-h-11 min-w-11 text-muted" aria-label="Remove" onClick={() => save(rows.filter((_, j) => j !== i))}>
             ✕
           </button>

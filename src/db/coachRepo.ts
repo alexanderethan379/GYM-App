@@ -33,12 +33,13 @@ export async function loadCoachInput(
   const weekStart = startOfWeek(now);
   const since = addDays(today, -(config.adaptive.minDays + 2));
 
-  const [foodEntries, weighIns, recentSessions, cardio, checkIns] = await Promise.all([
+  const [foodEntries, weighIns, recentSessions, cardio, checkIns, measurements] = await Promise.all([
     database.foodEntries.where('at').between(since.toISOString(), tomorrow.toISOString()).toArray(),
     database.weighIns.orderBy('at').toArray(),
     database.sessions.where('at').aboveOrEqual(addDays(weekStart, -14).toISOString()).toArray(),
     cardioThisWeek(now, database),
     checkInsBetween(dayKey(addDays(today, -6)), dayKey(today), database),
+    database.measurements.where('at').aboveOrEqual(addDays(today, -120).toISOString()).toArray(),
   ]);
   const sessions = recentSessions.filter(alive).sort((a, b) => a.at.localeCompare(b.at));
   const sessionsToday = sessions.filter((s) => new Date(s.at) >= today && new Date(s.at) < tomorrow);
@@ -129,6 +130,7 @@ export async function loadCoachInput(
     ...(lastSession && { lastSession }),
     exercises: coachExercises,
     weekMuscleSets,
+    measurements: measurements.filter(alive).map((m) => ({ at: m.at, ...(m.waistCm !== undefined && { waistCm: m.waistCm }) })),
   };
   return { input, week };
 }

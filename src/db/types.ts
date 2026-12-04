@@ -1,4 +1,5 @@
 import type { CoachConfigOverrides } from '../coach/config';
+import type { WeeklyReview } from '../coach/review';
 import type { Muscle } from '../domain/muscles';
 import type { Load } from '../domain/parser';
 import type { BaseRecord } from '../lib/ids';
@@ -223,4 +224,28 @@ export interface CheckIn extends BaseRecord {
   steps?: number;
   waterL?: number;
   creatine?: boolean;
+}
+
+/* ---------- Phase 4 ---------- */
+
+export type PhotoPose = 'front' | 'side' | 'back' | 'other';
+
+/** Progress photo, stored only on this device. Image bytes, not a Blob, for reliable IndexedDB storage on iOS. */
+export interface ProgressPhoto extends BaseRecord {
+  at: string;
+  pose: PhotoPose;
+  mime: string;
+  data: ArrayBuffer;
+  width?: number;
+  height?: number;
+  notes?: string;
+}
+
+/** A saved weekly review (generated on Sunday), so past weeks keep what the coach said at the time. */
+export interface WeeklyReviewRecord extends BaseRecord {
+  weekStart: string; // yyyy-mm-dd (Monday)
+  summary: string;
+  review: WeeklyReview;
+  /** When the user first opened it. */
+  seenAt?: string;
 }

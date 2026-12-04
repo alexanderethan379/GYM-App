@@ -68,6 +68,7 @@ export function TrainPage(): ReactNode {
             ['/exercises', 'Exercises & PRs'],
             ['/plates', 'Plate calculator'],
             ['/cardio', 'Cardio'],
+            ['/blocks', 'Blocks'],
           ].map(([to, label]) => (
             <Link
               key={to}
