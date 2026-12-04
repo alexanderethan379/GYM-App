@@ -42,6 +42,18 @@ export interface Profile extends BaseRecord {
   /** Planned rest days (0 = Sunday). Any day with a logged session counts as training. */
   restDays?: Weekday[];
   coachOverrides?: CoachConfigOverrides;
+  /** Base daily calories set by the adaptive coach (SPEC 5d). Absent = starting formula. */
+  calorieTargetKcal?: number;
+  calorieTargetSetAt?: string;
+  /** Every calorie target change, newest last. */
+  calorieHistory?: CalorieChange[];
+}
+
+export interface CalorieChange {
+  at: string;
+  fromKcal: number;
+  toKcal: number;
+  reason: string;
 }
 
 export interface Exercise extends BaseRecord {
@@ -192,6 +204,7 @@ export interface CardioSession extends BaseRecord {
   avgHr?: number;
   intensity: 'zone2' | 'moderate' | 'hard';
   kcal?: number;
+  notes?: string;
 }
 
 export interface Measurement extends BaseRecord {

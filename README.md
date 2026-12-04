@@ -10,8 +10,8 @@ All data stays on your device (IndexedDB). There is no server, no login and no p
 | --- | --- | --- |
 | 1 | Setup, data layer, workout logging + parser, weigh-ins | ✅ Done |
 | 2 | Nutrition: manual → Open Food Facts search → barcode | ✅ Done |
-| 3 | Cardio, coach engine, Today screen | Next |
-| 4 | Weekly review, charts, extras, export/import | Planned |
+| 3 | Cardio, coach engine, Today screen | ✅ Done |
+| 4 | Weekly review, charts, extras, export/import | Next |
 
 ### What works in Phase 1
 - **Programme builder:** days → exercises → sets, rep range, target RIR and rest. Seeded with the current 6-day PPL.
@@ -39,6 +39,20 @@ All data stays on your device (IndexedDB). There is no server, no login and no p
 - **Edit or delete** any entry (time, amount, or macros for quick adds), with Undo.
 - **Today screen:** macro progress card.
 - **Demo data** now includes 3 weeks of food diary (4–5 meals a day, timed around training) and a "Usual breakfast" saved meal.
+
+### What works in Phase 3
+- **Today screen:** a *Next action* card (e.g. "Train 14:00–15:00", "Eat by 18:00", "Lighter session today") with its reasoning, today's workout with a Start button (or "Planned rest day"), macro progress, cardio this week, the weight trend mini-chart, a quick check-in (sleep last night, steps yesterday) and a coach feed of the next 5 most relevant recommendations. Every card has *Because…* and flags low confidence when data is thin.
+- **Cardio:** Train → *Cardio* (or tap the Today card). Log type, minutes, distance, average HR and intensity (Zone 2 / moderate / hard); kcal is estimated from METs and your weight, and an HR outside your Zone 2 (about 121–141 bpm at age 19) gets a hint. Weekly progress vs 3 sessions / 120 min and a plan for the rest of the week.
+- **Coach engine** (`src/coach`, pure and deterministic, all SPEC examples are tests):
+  - *Training window:* large / moderate / small meal → train 2–3 h / 1–2 h / 30–60 min later; nothing for 4 h → 20–40 g fast carbs first. Skips your unavailable times (Thu and Sun 14:00–20:00) and plans a carb top-up for the next free slot.
+  - *Next meal:* post-workout meal within 90 min (0.4 g/kg protein, 0.8 g/kg carbs), protein feeds 3–5 h apart, and an end-of-day check ("45 g protein short with 3 h until bed, e.g. 250 g Greek yoghurt + a whey shake").
+  - *Adaptive calories:* after 14 days of food and weigh-ins, estimates real TDEE from intake vs trend weight and proposes ±100–150 kcal when you're outside target ±0.1 %/week. Tap *Apply* to accept; it waits a week before the next change. Holds off if you're not eating to the current target.
+  - *Cardio catch-up:* spreads missed sessions over the rest of the week, max one a day, rest days and post-upper days first, only easy walking before leg day.
+  - *Training flags:* stalls (now counting extra reps on back-off sets as progress), weekly volume (from Saturday), and fatigue: reps down on 2+ exercises plus poor sleep → lighter session.
+  - *Body:* sudden weigh-in jumps (>1.5 kg) and loss faster than 1 %/week are flagged; steps vs your 10k target.
+  - *Guardrails:* one final pass over every calorie suggestion: never below BMR, deficit ≤ 500 kcal/day, loss ≤ 1 %/week.
+- **Settings → Coach settings:** every threshold, editable, with per-section reset; the current calorie target and its history. **Settings → Unavailable times** is now editable.
+- **Demo data** adds 3 weeks of cardio (none yet this week, so the catch-up plan shows), sleep and steps check-ins, a weight trend slightly above target (so the adaptive coach suggests a change), a flat last session and a short night (so the fatigue check fires).
 
 ## Run it
 
