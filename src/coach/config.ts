@@ -36,6 +36,28 @@ export interface CoachConfig {
     /** Minimum weigh-ins before the weekly rate is trusted. */
     minWeighInsForRate: number;
   };
+  nutrition: {
+    /** Protein per kg bodyweight (SPEC: 1.8–2.2, default 2.0). */
+    proteinGPerKg: number;
+    /** Fat floor per kg bodyweight (SPEC: at least 0.8). */
+    fatMinGPerKg: number;
+    /** Share of calories from fat, used when it gives more than the floor. */
+    fatPctOfKcal: number;
+    /** Lean-bulk surplus over maintenance (SPEC: +250 kcal). */
+    surplusKcal: number;
+    /** Extra carbs on training days. */
+    trainingDayExtraCarbsG: number;
+    /** Fewer carbs on rest days. */
+    restDayCarbReductionG: number;
+    /** Entries this close together (minutes) count as one meal. */
+    mealGapMinutes: number;
+  };
+  guardrails: {
+    /** Largest daily deficit the coach will ever suggest. */
+    maxDeficitKcal: number;
+    /** Fastest weight loss the coach will ever plan for, % bodyweight per week. */
+    maxLossPctPerWeek: number;
+  };
 }
 
 export const DEFAULT_COACH_CONFIG: CoachConfig = {
@@ -66,6 +88,19 @@ export const DEFAULT_COACH_CONFIG: CoachConfig = {
     suddenJumpKg: 1.5,
     minWeighInsForRate: 7,
   },
+  nutrition: {
+    proteinGPerKg: 2.0,
+    fatMinGPerKg: 0.8,
+    fatPctOfKcal: 0.25,
+    surplusKcal: 250,
+    trainingDayExtraCarbsG: 20,
+    restDayCarbReductionG: 60,
+    mealGapMinutes: 45,
+  },
+  guardrails: {
+    maxDeficitKcal: 500,
+    maxLossPctPerWeek: 1,
+  },
 };
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
@@ -86,6 +121,8 @@ export function mergeConfig(overrides: CoachConfigOverrides | undefined): CoachC
       ...DEFAULT_COACH_CONFIG.body,
       ...overrides.body,
     } as CoachConfig['body'],
+    nutrition: { ...DEFAULT_COACH_CONFIG.nutrition, ...overrides.nutrition },
+    guardrails: { ...DEFAULT_COACH_CONFIG.guardrails, ...overrides.guardrails },
   };
 }
 

@@ -2,6 +2,7 @@ import type { ParsedSet } from '../domain/parser';
 import type { ExerciseSession } from '../domain/strength';
 import { baseRecord, nowIso } from '../lib/ids';
 import { db, PROFILE_ID, type Lean80DB } from './db';
+import { ensureStarterFoods } from './nutritionRepo';
 import { defaultExercises, defaultProfile, defaultProgramme, originalProgramme } from './seed';
 import type { Block, Exercise, Profile, Programme, ProgrammeDay, Session, WeighIn, WorkoutSet } from './types';
 
@@ -23,6 +24,7 @@ export async function ensureSeeded(database: Lean80DB = db): Promise<void> {
     };
     await database.blocks.put(block);
   });
+  await ensureStarterFoods(database);
 }
 
 export async function getProfile(database: Lean80DB = db): Promise<Profile> {

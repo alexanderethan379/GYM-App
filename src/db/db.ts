@@ -6,6 +6,7 @@ import type {
   Exercise,
   Food,
   FoodEntry,
+  FoodSearchCache,
   Measurement,
   Profile,
   Programme,
@@ -29,6 +30,7 @@ export class Lean80DB extends Dexie {
   cardio!: EntityTable<CardioSession, 'id'>;
   measurements!: EntityTable<Measurement, 'id'>;
   checkIns!: EntityTable<CheckIn, 'id'>;
+  foodSearchCache!: EntityTable<FoodSearchCache, 'key'>;
 
   constructor(name = 'lean80') {
     super(name);
@@ -48,6 +50,28 @@ export class Lean80DB extends Dexie {
       measurements: 'id, at',
       checkIns: 'id, &day',
     });
+    // Version 2 (Phase 2, nutrition): food source index, saved-meal lookups,
+    // offline search cache, and typed saved-meal items.
+    this.version(2)
+      .stores({
+        foods: 'id, name, barcode, lastUsedAt, source',
+        foodEntries: 'id, at, foodId, savedMealId',
+        foodSearchCache: 'key, fetchedAt',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('foodEntries')
+          .toCollection()
+          .modify((e: Record<string, unknown>) => {
+            if (!e.source) e.source = e.savedMealId ? 'meal' : e.foodId ? 'food' : 'manual';
+          });
+        await tx
+          .table('savedMeals')
+          .toCollection()
+          .modify((m: { items: Record<string, unknown>[] }) => {
+            m.items = m.items.map((i) => (i.kind ? i : { kind: 'food', ...i }));
+          });
+      });
   }
 }
 
@@ -69,4 +93,5 @@ export const ALL_TABLES = [
   'cardio',
   'measurements',
   'checkIns',
+  'foodSearchCache',
 ] as const;

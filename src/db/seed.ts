@@ -32,6 +32,7 @@ export function defaultProfile(now = new Date()): Profile {
     dumbbellPerHand: true,
     activeProgrammeId: 'prog-ppl',
     activeBlockId: 'block-current',
+    restDays: [0],
   };
 }
 
