@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { useProfile } from '../../app/hooks';
+import { useCoachConfig, useProfile } from '../../app/hooks';
 import { loadDemoData, resetAllData } from '../../db/demo';
 import { ensureSeeded, updateProfile } from '../../db/repo';
-import type { Equipment, Profile } from '../../db/types';
+import type { Equipment, Profile, Weekday } from '../../db/types';
 import { Button, Card, Empty, Input, Label, PageHeader } from '../../ui/kit';
 
 type NumKey = 'age' | 'heightCm' | 'startWeightKg' | 'goalWeightKg' | 'activityFactor' | 'dailyStepTarget' | 'barKg' | 'defaultRestSec';
@@ -60,6 +60,8 @@ export function SettingsPage(): ReactNode {
           </p>
         </Card>
 
+        <NutritionSettings />
+
         <Card className="space-y-3">
           <h2 className="font-semibold">Progression increments (kg)</h2>
           <p className="text-xs text-muted">Dumbbell weights are logged per dumbbell.</p>
@@ -90,11 +92,11 @@ export function SettingsPage(): ReactNode {
               onClick={() =>
                 void loadDemoData().then((d) => {
                   setConfirm(null);
-                  setStatus(`Loaded ${d.sessions.length} workouts and ${d.weighIns.length} weigh-ins.`);
+                  setStatus(`Loaded ${d.sessions.length} workouts, ${d.weighIns.length} weigh-ins and ${d.foodEntries.length} food entries.`);
                 })
               }
             >
-              Replace my workouts and weigh-ins with demo data
+              Replace my workouts, weigh-ins and food diary with demo data
             </Button>
           ) : (
             <Button className="w-full" onClick={() => setConfirm('demo')}>
@@ -123,5 +125,70 @@ export function SettingsPage(): ReactNode {
         <p className="pb-4 text-center text-xs text-muted">Lean 80 gives training guidance, not medical advice.</p>
       </div>
     </div>
+  );
+}
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+type NutritionKey = 'proteinGPerKg' | 'fatMinGPerKg' | 'surplusKcal' | 'trainingDayExtraCarbsG' | 'restDayCarbReductionG';
+
+const NUTRITION_FIELDS: [NutritionKey, string][] = [
+  ['proteinGPerKg', 'Protein (g/kg)'],
+  ['fatMinGPerKg', 'Min fat (g/kg)'],
+  ['surplusKcal', 'Surplus (kcal)'],
+  ['trainingDayExtraCarbsG', 'Training day carbs +g'],
+  ['restDayCarbReductionG', 'Rest day carbs −g'],
+];
+
+function NutritionSettings(): ReactNode {
+  const profile = useProfile();
+  const config = useCoachConfig();
+  if (!profile) return null;
+  const restDays = profile.restDays ?? [0];
+  const setNutrition = (key: NutritionKey, v: string): void => {
+    const n = Number(v.replace(',', '.'));
+    if (!Number.isFinite(n) || n < 0) return;
+    const o = profile.coachOverrides ?? {};
+    void updateProfile({ coachOverrides: { ...o, nutrition: { ...o.nutrition, [key]: n } } });
+  };
+  return (
+    <Card className="space-y-3">
+      <h2 className="font-semibold">Nutrition targets</h2>
+      <div className="grid grid-cols-2 gap-2">
+        {NUTRITION_FIELDS.map(([key, label]) => (
+          <label key={key}>
+            <Label>{label}</Label>
+            <Input inputMode="decimal" defaultValue={config.nutrition[key]} onBlur={(e) => setNutrition(key, e.target.value)} />
+          </label>
+        ))}
+      </div>
+      <div>
+        <Label>Planned rest days (lower carbs)</Label>
+        <div className="grid grid-cols-7 gap-1">
+          {WEEKDAYS.map((d, i) => {
+            const on = restDays.includes(i as Weekday);
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={on}
+                className={`min-h-11 rounded-lg border text-xs ${on ? 'border-accent bg-accent/15 text-accent' : 'border-line text-muted'}`}
+                onClick={() =>
+                  void updateProfile({
+                    restDays: on ? restDays.filter((x) => x !== i) : ([...restDays, i].sort() as Weekday[]),
+                  })
+                }
+              >
+                {d}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <p className="text-xs text-muted">
+        Ranges from the spec: protein 1.8–2.2 g/kg, fat at least 0.8 g/kg. Calories can never be set below your BMR. A day with a logged workout always
+        counts as a training day.
+      </p>
+    </Card>
   );
 }

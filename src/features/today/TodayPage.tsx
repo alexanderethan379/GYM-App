@@ -13,7 +13,10 @@ import { startOfWeek } from '../../lib/dates';
 import { formatDate, formatNumber, formatSigned } from '../../lib/format';
 import { Button, Card, PageHeader } from '../../ui/kit';
 import { RecommendationCard } from '../../ui/RecommendationCard';
+import { MacroBars } from '../nutrition/MacroBars';
+import { useDayEntries, useMacroTargets } from '../nutrition/useNutrition';
 import { useNextWorkout } from '../workouts/useNextWorkout';
+import { sumMacros } from '../../domain/nutrition';
 
 export function TodayPage(): ReactNode {
   const navigate = useNavigate();
@@ -34,7 +37,8 @@ export function TodayPage(): ReactNode {
         { exerciseId: ex.id, exerciseName: ex.name, repMin: slot.repMin, repMax: slot.repMax, history: await exerciseHistory(ex.id) },
         config,
       );
-      if (r) recs.push(r);
+      // The same exercise can sit in more than one day (e.g. lateral raises on push and pull).
+      if (r && !recs.some((x) => x.id === r.id)) recs.push(r);
     }
     const weekSets = (await db.sets.where('at').aboveOrEqual(startOfWeek(new Date()).toISOString()).toArray()).filter(alive);
     const byEx = new Map<string, typeof weekSets>();
@@ -84,6 +88,8 @@ export function TodayPage(): ReactNode {
           </Button>
         </Card>
 
+        <TodayMacros />
+
         <Link to="/body" className="block">
           <Card>
             <div className="flex items-end justify-between">
@@ -116,10 +122,31 @@ export function TodayPage(): ReactNode {
           )}
           {coach?.map((r) => <RecommendationCard key={r.id} rec={r} />)}
           <p className="text-xs text-muted">
-            Nutrition, cardio and the full coach feed arrive in Phases 2–3. Guidance only, not medical advice.
+            Meal timing, cardio and the full coach feed arrive in Phase 3. Guidance only, not medical advice.
           </p>
         </section>
       </div>
     </div>
+  );
+}
+
+function TodayMacros(): ReactNode {
+  const today = new Date();
+  const entries = useDayEntries(today);
+  const targets = useMacroTargets(today);
+  if (!entries || !targets) return null;
+  const totals = sumMacros(entries);
+  const proteinLeft = Math.round(targets.protein - totals.protein);
+  return (
+    <Link to="/food" className="block">
+      <Card>
+        <div className="mb-2 flex items-baseline justify-between">
+          <p className="text-sm text-muted">{targets.dayType === 'training' ? 'Training day' : 'Rest day'} macros</p>
+          <p className="text-sm text-accent">{entries.length === 0 ? 'Log food ›' : `${entries.length} entries ›`}</p>
+        </div>
+        <MacroBars totals={totals} targets={targets} compact />
+        {proteinLeft > 0 && entries.length > 0 && <p className="mt-2 text-xs text-muted">{proteinLeft} g protein to go today.</p>}
+      </Card>
+    </Link>
   );
 }

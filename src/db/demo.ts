@@ -2,7 +2,10 @@ import { addDays, startOfDay } from '../lib/dates';
 import { baseRecord } from '../lib/ids';
 import { db, type Lean80DB } from './db';
 import { defaultExercises, defaultProgramme } from './seed';
-import type { Equipment, Exercise, Programme, Session, WeighIn, WorkoutSet } from './types';
+import { macrosForGrams, type Quantity } from '../domain/nutrition';
+import { ensureStarterFoods } from './nutritionRepo';
+import { starterFoods } from './starterFoods';
+import type { Equipment, Exercise, Food, FoodEntry, Programme, SavedMeal, Session, WeighIn, WorkoutSet } from './types';
 
 /** Small deterministic PRNG so demo data is the same every time. */
 function mulberry32(seed: number): () => number {
@@ -60,6 +63,8 @@ export interface DemoData {
   sessions: Session[];
   sets: WorkoutSet[];
   weighIns: WeighIn[];
+  foodEntries: FoodEntry[];
+  savedMeals: SavedMeal[];
 }
 
 /**
@@ -157,19 +162,157 @@ export function generateDemoData(
     }
   }
 
-  return { sessions, sets, weighIns };
+  const { foodEntries, savedMeals } = generateDemoFood(now, sessions, starterFoods(now), days);
+  return { sessions, sets, weighIns, foodEntries, savedMeals };
 }
 
-/** Replaces all workouts and weigh-ins with demo data. Profile and programme are kept. */
+type Item = [foodId: string, amount: number, unit?: Quantity['unit']];
+
+const BREAKFAST: Item[] = [
+  ['food-oats', 80],
+  ['food-milk-semi', 1, 'serving'],
+  ['food-whey', 1, 'serving'],
+  ['food-banana', 1, 'unit'],
+];
+const LUNCHES: Item[][] = [
+  [['food-chicken-cooked', 120], ['food-rice-cooked', 350], ['food-broccoli', 1, 'serving'], ['food-olive-oil', 1, 'unit']],
+  [['food-salmon', 1, 'unit'], ['food-potato', 300], ['food-broccoli', 1, 'serving']],
+  [['food-wrap', 2, 'unit'], ['food-chicken-cooked', 100], ['food-cheddar', 1, 'serving'], ['food-apple', 1, 'unit']],
+];
+const PRE_WORKOUT: Item[][] = [
+  [['food-bagel', 1, 'unit'], ['food-honey', 1, 'unit'], ['food-banana', 1, 'unit']],
+  [['food-rice-cakes', 4, 'unit'], ['food-peanut-butter', 1, 'unit'], ['food-banana', 1, 'unit']],
+];
+const DINNERS: Item[][] = [
+  [['food-beef-mince-5', 150], ['food-pasta-dry', 120], ['food-cheddar', 1, 'serving']],
+  [['food-chicken-raw', 160], ['food-rice-dry', 110], ['food-broccoli', 1, 'serving'], ['food-olive-oil', 1, 'unit']],
+  [['food-eggs', 3, 'unit'], ['food-bread-wholemeal', 3, 'unit'], ['food-tuna', 1, 'serving']],
+];
+const EVENING: Item[] = [
+  ['food-greek-yoghurt', 200],
+  ['food-granola', 1, 'serving'],
+  ['food-berries', 1, 'serving'],
+  ['food-peanut-butter', 1, 'unit'],
+];
+
+/**
+ * 4–5 meals a day timed around each session: breakfast at 08:00, lunch,
+ * a carb snack ~2 h before training, dinner after, and an evening protein
+ * snack most days. Today is filled in up to `now`.
+ */
+export function generateDemoFood(
+  now: Date,
+  sessions: Session[],
+  foods: Food[],
+  days = 21,
+): { foodEntries: FoodEntry[]; savedMeals: SavedMeal[] } {
+  const rand = mulberry32(2026);
+  const byId = new Map(foods.map((f) => [f.id, f]));
+  const today = startOfDay(now);
+  const first = addDays(today, -days);
+  const sessionByDay = new Map(sessions.map((s) => [startOfDay(new Date(s.at)).getTime(), s]));
+  const entries: FoodEntry[] = [];
+
+  const usual: SavedMeal = {
+    ...baseRecord(first),
+    id: 'meal-usual-breakfast',
+    name: 'Usual breakfast',
+    favourite: true,
+    items: BREAKFAST.map(([foodId, amount, unit = 'g']) => {
+      const f = byId.get(foodId)!;
+      const grams = unit === 'g' ? amount : amount * (unit === 'serving' ? f.servingG! : f.unitG!);
+      return { kind: 'food' as const, foodId, grams, quantity: { amount, unit } };
+    }),
+  };
+
+  const add = (items: Item[], at: Date, savedMealId?: string): void => {
+    if (at > now) return;
+    for (const [foodId, amount, unit = 'g'] of items) {
+      const f = byId.get(foodId);
+      if (!f) continue;
+      const grams = unit === 'g' ? amount : amount * (unit === 'serving' ? f.servingG! : f.unitG!);
+      entries.push({
+        ...baseRecord(at),
+        at: at.toISOString(),
+        source: savedMealId ? 'meal' : 'food',
+        foodId,
+        name: f.name,
+        grams,
+        quantity: { amount, unit },
+        ...macrosForGrams(f.per100g, grams),
+        ...(savedMealId && { savedMealId }),
+      });
+    }
+  };
+  const time = (date: Date, h: number, m: number): Date => {
+    const d = new Date(date);
+    d.setHours(h, m, 0, 0);
+    return d;
+  };
+  const pick = <T,>(list: T[]): T => list[Math.floor(rand() * list.length)]!;
+
+  for (let i = 0; i <= days; i++) {
+    const date = addDays(first, i);
+    const session = sessionByDay.get(date.getTime());
+    const jitter = (): number => Math.floor(rand() * 20);
+
+    add(BREAKFAST, time(date, 8, jitter()), usual.id);
+
+    if (session) {
+      const start = new Date(session.at);
+      const startH = start.getHours();
+      if (startH >= 13) {
+        add([...pick(LUNCHES), ['food-orange-juice', 1, 'serving']], time(date, 12, 15 + jitter()));
+        add(pick(PRE_WORKOUT), new Date(start.getTime() - (110 + jitter()) * 60_000));
+        add(pick(DINNERS), time(date, 18, 20 + jitter()));
+      } else {
+        // Morning session (work afternoon): breakfast is the pre-workout meal.
+        add(pick(DINNERS), time(date, 12, 30 + jitter()));
+        add(pick(PRE_WORKOUT), time(date, 16, 0 + jitter()));
+        add(pick(LUNCHES), time(date, 20, 30 + jitter()));
+      }
+    } else {
+      add([...pick(LUNCHES), ['food-orange-juice', 1, 'serving']], time(date, 13, jitter()));
+      add(pick(DINNERS), time(date, 19, jitter()));
+    }
+    if (rand() > 0.2) add(EVENING, time(date, 21, 15 + jitter()));
+  }
+  return { foodEntries: entries, savedMeals: [usual] };
+}
+
+/** Replaces workouts, weigh-ins, food diary and saved meals with demo data. Profile, programme and foods are kept. */
 export async function loadDemoData(database: Lean80DB = db, now = new Date()): Promise<DemoData> {
   const programme = (await database.programmes.get('prog-ppl')) ?? defaultProgramme(now);
   const exercises = await database.exercises.toArray();
   const data = generateDemoData(now, programme, exercises.length ? exercises : defaultExercises(now));
-  await database.transaction('rw', [database.sessions, database.sets, database.weighIns], async () => {
-    await Promise.all([database.sessions.clear(), database.sets.clear(), database.weighIns.clear()]);
+  await ensureStarterFoods(database, now);
+  const tables = [database.sessions, database.sets, database.weighIns, database.foodEntries, database.savedMeals, database.foods];
+  await database.transaction('rw', tables, async () => {
+    await Promise.all([
+      database.sessions.clear(),
+      database.sets.clear(),
+      database.weighIns.clear(),
+      database.foodEntries.clear(),
+      database.savedMeals.clear(),
+    ]);
     await database.sessions.bulkPut(data.sessions);
     await database.sets.bulkPut(data.sets);
     await database.weighIns.bulkPut(data.weighIns);
+    await database.foodEntries.bulkPut(data.foodEntries);
+    await database.savedMeals.bulkPut(data.savedMeals);
+    // Recents and favourites follow the demo diary.
+    const lastUsed = new Map<string, { at: string; n: number; q?: Quantity }>();
+    for (const e of data.foodEntries) {
+      if (!e.foodId) continue;
+      const cur = lastUsed.get(e.foodId);
+      lastUsed.set(e.foodId, { at: e.at, n: (cur?.n ?? 0) + 1, ...(e.quantity && { q: e.quantity }) });
+    }
+    for (const [id, u] of lastUsed) {
+      await database.foods.update(id, { lastUsedAt: u.at, useCount: u.n, ...(u.q && { lastQuantity: u.q }) });
+    }
+    await database.foods.bulkUpdate(
+      ['food-greek-yoghurt', 'food-whey'].map((key) => ({ key, changes: { favourite: true } })),
+    );
   });
   return data;
 }

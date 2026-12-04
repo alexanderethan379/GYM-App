@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { BodyPage } from '../features/body/BodyPage';
+import { AddFoodPage } from '../features/nutrition/AddFoodPage';
+import { CustomFoodPage } from '../features/nutrition/CustomFoodPage';
+import { FoodPage } from '../features/nutrition/FoodPage';
+import { MealsPage } from '../features/nutrition/MealsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { TodayPage } from '../features/today/TodayPage';
 import { ExercisePage, ExercisesPage } from '../features/workouts/ExercisePage';
@@ -14,6 +18,7 @@ import { VolumePage } from '../features/workouts/VolumePage';
 const TABS = [
   { to: '/', label: 'Today', icon: '◎' },
   { to: '/train', label: 'Train', icon: '▲' },
+  { to: '/food', label: 'Food', icon: '◐' },
   { to: '/body', label: 'Body', icon: '◆' },
   { to: '/settings', label: 'Settings', icon: '≡' },
 ] as const;
@@ -21,7 +26,7 @@ const TABS = [
 function BottomNav(): ReactNode {
   return (
     <nav className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur">
-      <ul className="mx-auto grid h-16 max-w-lg grid-cols-4">
+      <ul className="mx-auto grid h-16 max-w-lg grid-cols-5">
         {TABS.map((t) => (
           <li key={t.to}>
             <NavLink
@@ -57,6 +62,11 @@ export function App(): ReactNode {
             <Route path="/programme" element={<ProgrammePage />} />
             <Route path="/volume" element={<VolumePage />} />
             <Route path="/plates" element={<PlatesPage />} />
+            <Route path="/food" element={<FoodPage />} />
+            <Route path="/food/add" element={<AddFoodPage />} />
+            <Route path="/food/new" element={<CustomFoodPage />} />
+            <Route path="/food/edit/:id" element={<CustomFoodPage />} />
+            <Route path="/food/meals" element={<MealsPage />} />
             <Route path="/body" element={<BodyPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Routes>

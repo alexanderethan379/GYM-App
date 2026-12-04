@@ -12,12 +12,14 @@
     "lint": "tsc -b --noEmit"
   },
   "dependencies": {
+    "barcode-detector": "^3.2.5",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "zxing-wasm": "^3.1.8"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

@@ -2,6 +2,8 @@ import type { CoachConfigOverrides } from '../coach/config';
 import type { Muscle } from '../domain/muscles';
 import type { Load } from '../domain/parser';
 import type { BaseRecord } from '../lib/ids';
+import type { Macros, Quantity } from '../domain/nutrition';
+import type { OffFoodDraft } from '../domain/openFoodFacts';
 
 export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'other';
 
@@ -37,6 +39,8 @@ export interface Profile extends BaseRecord {
   dumbbellPerHand: true;
   activeProgrammeId?: string;
   activeBlockId?: string;
+  /** Planned rest days (0 = Sunday). Any day with a logged session counts as training. */
+  restDays?: Weekday[];
   coachOverrides?: CoachConfigOverrides;
 }
 
@@ -113,25 +117,45 @@ export interface WeighIn extends BaseRecord {
   notes?: string;
 }
 
-/* Tables below are defined now so later phases don't need a migration. */
+/* ---------- Nutrition (Phase 2) ---------- */
+
+export type FoodSource = 'custom' | 'openfoodfacts' | 'generic';
 
 export interface Food extends BaseRecord {
   name: string;
   brand?: string;
   barcode?: string;
-  source: 'custom' | 'openfoodfacts';
-  per100g: { kcal: number; protein: number; carbs: number; fat: number; fibre?: number };
+  /** generic = starter library shipped with the app; check against your own packet. */
+  source: FoodSource;
+  per100g: Macros;
+  /** Grams in one serving, e.g. 170 for a pot. */
   servingG?: number;
+  /** e.g. "1 pot (170 g)". */
+  servingLabel?: string;
+  /** Grams in one unit, e.g. 58 for an egg or 40 for a slice. */
   unitG?: number;
+  /** e.g. "egg", "slice". */
+  unitLabel?: string;
+  /** Pack size text from the label, e.g. "500 g". */
+  packLabel?: string;
   favourite?: boolean;
   lastUsedAt?: string;
+  useCount?: number;
+  /** The quantity used last time, so one tap re-logs it. */
+  lastQuantity?: Quantity;
 }
 
+export type FoodEntrySource = 'manual' | 'food' | 'meal';
+
 export interface FoodEntry extends BaseRecord {
+  /** When it was eaten (editable). The coach depends on this. */
   at: string;
+  source: FoodEntrySource;
   foodId?: string;
   name: string;
+  brand?: string;
   grams?: number;
+  quantity?: Quantity;
   kcal: number;
   protein: number;
   carbs: number;
@@ -140,9 +164,24 @@ export interface FoodEntry extends BaseRecord {
   savedMealId?: string;
 }
 
+export type SavedMealItem =
+  | { kind: 'food'; foodId: string; grams: number; quantity?: Quantity }
+  | { kind: 'manual'; name: string; kcal: number; protein: number; carbs: number; fat: number; fibre?: number };
+
 export interface SavedMeal extends BaseRecord {
   name: string;
-  items: { foodId: string; grams: number }[];
+  items: SavedMealItem[];
+  lastUsedAt?: string;
+  favourite?: boolean;
+}
+
+/** Cached Open Food Facts search results so repeat searches work offline. */
+export interface FoodSearchCache {
+  /** Normalised query. */
+  key: string;
+  query: string;
+  fetchedAt: string;
+  results: OffFoodDraft[];
 }
 
 export interface CardioSession extends BaseRecord {
