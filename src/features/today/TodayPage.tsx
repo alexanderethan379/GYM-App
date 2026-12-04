@@ -4,6 +4,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Line, LineChart, ResponsiveContainer, YAxis } from 'recharts';
 import { useCoachConfig, useProfile } from '../../app/hooks';
 import { coachFeed } from '../../coach/engine';
+import { reviewWeekFor } from '../../coach/review';
+import { nudgeRules } from '../../coach/rules/nudges';
+import { getReview } from '../../db/reviewRepo';
 import { planCardio } from '../../coach/rules/cardio';
 import { getCheckIn, saveCheckIn } from '../../db/cardioRepo';
 import { db } from '../../db/db';
@@ -11,11 +14,11 @@ import { alive, startSession } from '../../db/repo';
 import { trendSeries, weeklyRate } from '../../domain/bodyweight';
 import { cardioTotals } from '../../domain/cardio';
 import { sumMacros } from '../../domain/nutrition';
-import { addDays, startOfDay } from '../../lib/dates';
+import { addDays, daysBetween, startOfDay } from '../../lib/dates';
 import { dayKey, formatDate, formatNumber, formatSigned, formatWeekday } from '../../lib/format';
 import { Button, Card, Input, Label, PageHeader } from '../../ui/kit';
 import { CoachCard } from '../coach/CoachCard';
-import { useCoach, type CoachState } from '../coach/useCoach';
+import { useCoach, useMinute, type CoachState } from '../coach/useCoach';
 import { MacroBars } from '../nutrition/MacroBars';
 import { useDayEntries, useMacroTargets } from '../nutrition/useNutrition';
 import { useNextWorkout } from '../workouts/useNextWorkout';
@@ -31,10 +34,12 @@ export function TodayPage(): ReactNode {
       <PageHeader title="Today" right={<span className="text-sm text-muted">{formatDate(new Date())}</span>} />
       <div className="space-y-4 px-4">
         <NextActionCard coach={coach} />
+        <Nudges />
         <WorkoutCard coach={coach} />
         <TodayMacros />
         <CardioCard coach={coach} />
         <WeightCard />
+        <ShortcutRow />
         <CheckInCard />
         <section className="space-y-2">
           <h2 className="text-lg font-semibold">Coach</h2>
@@ -202,7 +207,10 @@ function WeightCard(): ReactNode {
   );
 }
 
-/** Sleep last night (today's check-in) and yesterday's steps: the two inputs the coach uses. */
+/**
+ * Daily check-in (SPEC extras): last night's sleep, energy 1–5, water and
+ * creatine for today, plus yesterday's steps (a full day's count).
+ */
 function CheckInCard(): ReactNode {
   const profile = useProfile();
   const todayKey = dayKey(new Date());
@@ -210,9 +218,11 @@ function CheckInCard(): ReactNode {
   const data = useLiveQuery(async () => ({ today: await getCheckIn(todayKey), yesterday: await getCheckIn(yesterdayKey) }), [todayKey, yesterdayKey]);
   const [sleep, setSleep] = useState('');
   const [steps, setSteps] = useState('');
+  const [water, setWater] = useState('');
   useEffect(() => {
     if (!data) return;
     setSleep(data.today?.sleepHours !== undefined ? String(data.today.sleepHours) : '');
+    setWater(data.today?.waterL !== undefined ? String(data.today.waterL) : '');
     setSteps(data.yesterday?.steps !== undefined ? String(data.yesterday.steps) : '');
   }, [data]);
   if (!data) return null;
@@ -220,9 +230,11 @@ function CheckInCard(): ReactNode {
     const n = Number(s.replace(',', '.'));
     return s.trim() && Number.isFinite(n) && n >= 0 ? n : undefined;
   };
+  const energy = data.today?.energy;
+  const creatine = data.today?.creatine ?? false;
   return (
     <Card>
-      <p className="mb-2 text-sm text-muted">Check-in</p>
+      <p className="mb-2 text-sm text-muted">Daily check-in</p>
       <div className="grid grid-cols-2 gap-2">
         <label>
           <Label>Sleep last night (h)</Label>
@@ -242,7 +254,96 @@ function CheckInCard(): ReactNode {
           />
         </label>
       </div>
-      <p className="mt-2 text-xs text-muted">Sleep feeds the fatigue check; steps are compared with your daily target.</p>
+      <div className="mt-3">
+        <Label>Energy today</Label>
+        <div className="grid grid-cols-5 gap-1" role="radiogroup" aria-label="Energy 1 to 5">
+          {([1, 2, 3, 4, 5] as const).map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-checked={energy === n}
+              className={`min-h-12 rounded-xl border text-lg font-semibold ${energy === n ? 'border-accent bg-accent/15 text-accent' : 'border-line text-muted'}`}
+              onClick={() => void saveCheckIn(todayKey, { energy: energy === n ? undefined : n })}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1 flex justify-between text-xs text-muted">
+          <span>1 = drained</span>
+          <span>5 = great</span>
+        </p>
+      </div>
+      <div className="mt-2 grid grid-cols-2 items-end gap-2">
+        <label>
+          <Label>Water today (L)</Label>
+          <Input inputMode="decimal" placeholder="e.g. 3" value={water} onChange={(e) => setWater(e.target.value)} onBlur={() => void saveCheckIn(todayKey, { waterL: num(water) })} />
+        </label>
+        <button
+          type="button"
+          aria-pressed={creatine}
+          className={`min-h-12 rounded-xl border font-semibold ${creatine ? 'border-accent bg-accent/15 text-accent' : 'border-line text-muted'}`}
+          onClick={() => void saveCheckIn(todayKey, { creatine: !creatine })}
+        >
+          {creatine ? '✓ Creatine taken' : 'Creatine'}
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-muted">Sleep feeds the fatigue check; steps are compared with your daily target; the weekly review averages all of it.</p>
     </Card>
+  );
+}
+
+/** In-app reminders: weigh-in, check-in and the Sunday review, each gone once done. */
+function Nudges(): ReactNode {
+  const profile = useProfile();
+  const config = useCoachConfig();
+  const minute = useMinute();
+  const data = useLiveQuery(async () => {
+    const now = new Date(minute * 60_000);
+    const today = startOfDay(now);
+    const weighIns = await db.weighIns.where('at').aboveOrEqual(today.toISOString()).toArray();
+    const checkIn = await getCheckIn(dayKey(now));
+    const week = reviewWeekFor(now, config);
+    const record = await getReview(dayKey(week));
+    return { now, weighedInToday: weighIns.some(alive), checkIn, week, record };
+  }, [minute, config]);
+  if (!profile || !data) return null;
+  const sunday = addDays(data.week, 6);
+  const reviewFresh = daysBetween(sunday, data.now) <= 1;
+  const recs = nudgeRules(
+    {
+      now: data.now,
+      wakeTime: profile.wakeTime,
+      weighedInToday: data.weighedInToday,
+      ...(data.checkIn && { checkIn: data.checkIn }),
+      reviewUnseen: reviewFresh && !data.record?.seenAt,
+      ...(data.record && { reviewSummary: data.record.summary }),
+    },
+    config,
+  );
+  if (recs.length === 0) return null;
+  return (
+    <section className="space-y-2" aria-label="Reminders">
+      {recs.map((r) => (
+        <CoachCard key={r.id} rec={r} />
+      ))}
+    </section>
+  );
+}
+
+function ShortcutRow(): ReactNode {
+  return (
+    <nav className="grid grid-cols-3 gap-2" aria-label="Shortcuts">
+      {[
+        ['/review', 'Weekly review'],
+        ['/progress', 'Charts'],
+        ['/body/measurements', 'Measure'],
+      ].map(([to, label]) => (
+        <Link key={to} to={to!} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface text-sm font-medium active:bg-surface-2">
+          {label}
+        </Link>
+      ))}
+    </nav>
   );
 }

@@ -10,9 +10,11 @@ import type {
   Measurement,
   Profile,
   Programme,
+  ProgressPhoto,
   SavedMeal,
   Session,
   WeighIn,
+  WeeklyReviewRecord,
   WorkoutSet,
 } from './types';
 
@@ -31,6 +33,8 @@ export class Lean80DB extends Dexie {
   measurements!: EntityTable<Measurement, 'id'>;
   checkIns!: EntityTable<CheckIn, 'id'>;
   foodSearchCache!: EntityTable<FoodSearchCache, 'key'>;
+  photos!: EntityTable<ProgressPhoto, 'id'>;
+  reviews!: EntityTable<WeeklyReviewRecord, 'id'>;
 
   constructor(name = 'lean80') {
     super(name);
@@ -72,6 +76,11 @@ export class Lean80DB extends Dexie {
             m.items = m.items.map((i) => (i.kind ? i : { kind: 'food', ...i }));
           });
       });
+    // Version 3 (Phase 4): progress photos and saved weekly reviews. New tables only, no data to migrate.
+    this.version(3).stores({
+      photos: 'id, at',
+      reviews: 'id, &weekStart',
+    });
   }
 }
 
@@ -94,4 +103,8 @@ export const ALL_TABLES = [
   'measurements',
   'checkIns',
   'foodSearchCache',
+  'photos',
+  'reviews',
 ] as const;
+
+export type TableName = (typeof ALL_TABLES)[number];

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from 'recharts';
 import { useCoachConfig } from '../../app/hooks';
 import { db } from '../../db/db';
@@ -106,6 +107,18 @@ export function BodyPage(): ReactNode {
             </div>
           </Card>
         )}
+
+        <nav className="grid grid-cols-3 gap-2" aria-label="Body shortcuts">
+          {[
+            ['/body/measurements', 'Measurements & photos'],
+            ['/progress', 'Charts'],
+            ['/review', 'Weekly review'],
+          ].map(([to, label]) => (
+            <Link key={to} to={to!} className="flex min-h-14 items-center justify-center rounded-xl border border-line bg-surface px-2 text-center text-sm font-medium active:bg-surface-2">
+              {label}
+            </Link>
+          ))}
+        </nav>
 
         <section>
           <h2 className="mb-2 text-lg font-semibold">Weigh-ins</h2>

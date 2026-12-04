@@ -36,6 +36,18 @@ export function CoachCard({ rec }: { rec: Recommendation }): ReactNode {
         Log food
       </button>
     );
+  } else if (a?.kind === 'weigh-in') {
+    action = (
+      <button type="button" className={cls} onClick={() => navigate('/body')}>
+        Weigh in
+      </button>
+    );
+  } else if (a?.kind === 'open-review') {
+    action = (
+      <button type="button" className={cls} onClick={() => navigate('/review')}>
+        Open review
+      </button>
+    );
   } else if (a?.kind === 'check-weigh-ins') {
     action = (
       <button type="button" className={cls} onClick={() => navigate('/body')}>

@@ -11,7 +11,7 @@ All data stays on your device (IndexedDB). There is no server, no login and no p
 | 1 | Setup, data layer, workout logging + parser, weigh-ins | ✅ Done |
 | 2 | Nutrition: manual → Open Food Facts search → barcode | ✅ Done |
 | 3 | Cardio, coach engine, Today screen | ✅ Done |
-| 4 | Weekly review, charts, extras, export/import | Next |
+| 4 | Weekly review, charts, extras, export/import | ✅ Done |
 
 ### What works in Phase 1
 - **Programme builder:** days → exercises → sets, rep range, target RIR and rest. Seeded with the current 6-day PPL.
@@ -54,6 +54,18 @@ All data stays on your device (IndexedDB). There is no server, no login and no p
 - **Settings → Coach settings:** every threshold, editable, with per-section reset; the current calorie target and its history. **Settings → Unavailable times** is now editable.
 - **Demo data** adds 3 weeks of cardio (none yet this week, so the catch-up plan shows), sleep and steps check-ins, a weight trend slightly above target (so the adaptive coach suggests a change), a flat last session and a short night (so the fatigue check fires).
 
+### What works in Phase 4
+- **Weekly review** (Today → *Weekly review*, or Body): generated on Sunday from 12:00 and saved, so past weeks keep what the coach said. One-line summary ("6/6 sessions, 17 PRs, +0.2 kg trend: on target."), average intake and protein vs target, trend weight change vs target, sessions, PRs (one per exercise, its best of the week), hard sets per muscle with target bands, cardio minutes, sleep/steps/energy/creatine averages, a "Worth fixing" list, and **next week's calorie adjustment** with its reasoning and an *Apply* button. ‹ › browses earlier weeks; mid-week it shows the week so far.
+- **Charts** (*Progress*): bodyweight with trend and goal line, weekly average calories and protein vs target, hard sets per week (upper/lower/core), cardio minutes vs target, waist vs trend weight. 8 / 12 / 26 weeks.
+- **Measurements and progress photos** (Body → *Measurements & photos*): waist, chest, arm, thigh with change since the first entry. A new coach rule flags *waist rising faster than weight* (percentage change over at least 14 days, ignoring < 1 cm tape noise). Photos are shrunk to 1280 px JPEG, stored only on the phone, with a first-vs-selected comparison per pose.
+- **Programme blocks** (Train → *Blocks*): start a new block (optionally switching programme, e.g. to the low-volume version); the old one ends yesterday. Blocks are compared by average e1RM gain per week (least-squares across exercises trained twice or more), bodyweight change per week, sessions and hard sets per week, with a one-line verdict.
+- **Daily check-in** on Today: sleep, energy 1–5, water, creatine tick, and yesterday's steps.
+- **Backup and export** (Settings): full JSON backup (photos optional), any table as CSV (opens in Excel/Sheets), and import of either. Imports always show a preview (new / newer / unchanged per table) and default to *merge, newer wins*; *replace* is for restoring onto a new phone.
+- **Reminders** (the agreed v1 plan, no push server): in-app nudges on Today (weigh in until 12:00, check-in, "Weekly review ready" on Sunday/Monday), plus *Add to calendar (.ics)*: repeating weigh-in, check-in, creatine, protein-feed and Sunday-review events with alerts, timed from your wake time and bedtime.
+- **Polish:** fixed sideways scrolling on Settings at 375 px; new screens keep 44 px+ tap targets and dark mode.
+- **Demo data** is now 6 weeks in two blocks (original lower-volume PPL, then the revised PPL), with weekly measurements and full check-ins.
+- **Data:** Dexie schema v3 adds `photos` and `reviews` tables (no migration of existing data needed).
+
 ## Run it
 
 Requires Node.js 20+.
@@ -87,7 +99,7 @@ Then open the URL on your phone. On iPhone use Safari → Share → *Add to Home
 ```
 src/
   app/        App shell, routes, bottom nav, data hooks
-  features/   workouts, nutrition, body, today, settings
+  features/   workouts, nutrition, cardio, body, coach, today, review, settings
   domain/     Pure logic: parser, strength maths, plates, rotation, bodyweight trend,
               nutrition maths, barcode validation, Open Food Facts mapping
   coach/      config.ts (all thresholds), types.ts, rules/ (pure + tested)
