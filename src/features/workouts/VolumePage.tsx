@@ -56,7 +56,7 @@ export function VolumePage(): ReactNode {
   const scaleMax = Math.max(22, ...rows.map((r) => r.sets));
 
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title="Weekly volume" />
       <div className="space-y-4 px-4">
         <div className="grid grid-cols-2 rounded-xl border border-line p-1">

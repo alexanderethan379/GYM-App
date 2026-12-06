@@ -38,6 +38,11 @@ export function formatSigned(n: number, digits = 2, unit = ''): string {
   return `${v > 0 ? '+' : ''}${v}${unit}`;
 }
 
+/** Fixed decimals, for number columns that must line up, e.g. 74 → "74.0". */
+export function formatFixed(n: number, digits = 1): string {
+  return n.toFixed(digits);
+}
+
 /** Local calendar day key, yyyy-mm-dd (not UTC). */
 export function dayKey(d: Date | string): string {
   const date = typeof d === 'string' ? new Date(d) : d;

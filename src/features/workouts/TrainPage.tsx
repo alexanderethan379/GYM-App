@@ -27,7 +27,7 @@ export function TrainPage(): ReactNode {
   }
 
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title="Train" />
       <div className="space-y-4 px-4">
         <Card>

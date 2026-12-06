@@ -159,6 +159,24 @@ export interface CoachConfig {
     /** Weigh-in nudge shows from wake time until this hour. */
     weighInUntilHour: number;
   };
+  /** Progression screen: projected bodyweight and lift trends. */
+  projection: {
+    /** Weeks of sessions the lift trend line is fitted to. */
+    liftWindowWeeks: number;
+    /** How far ahead lift projections look. */
+    horizonWeeks: number;
+    /** Fewest sessions (and days covered) before a lift gets a projection. */
+    minLiftSessions: number;
+    minLiftSpanDays: number;
+    /** A bodyweight rate smaller than this counts as flat (kg/week). */
+    flatKgPerWeek: number;
+    /** ± share of the weekly rate used for the goal-date range. */
+    rateUncertainty: number;
+    /** A PR set within this many days is shown as new. */
+    newPrDays: number;
+    /** PR table compares today's best with the best this many days ago. */
+    prCompareDays: number;
+  };
 }
 
 export const DEFAULT_COACH_CONFIG: CoachConfig = {
@@ -262,6 +280,16 @@ export const DEFAULT_COACH_CONFIG: CoachConfig = {
   },
   nudges: {
     weighInUntilHour: 12,
+  },
+  projection: {
+    liftWindowWeeks: 8,
+    horizonWeeks: 12,
+    minLiftSessions: 3,
+    minLiftSpanDays: 14,
+    flatKgPerWeek: 0.05,
+    rateUncertainty: 0.25,
+    newPrDays: 7,
+    prCompareDays: 28,
   },
 };
 

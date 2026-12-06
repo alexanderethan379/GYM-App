@@ -12,16 +12,16 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       workbox: {
-        // Precache the barcode decoder (WebAssembly) so scanning works offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm}'],
+        // Precache the barcode decoder (WebAssembly) so scanning works offline, plus the Latin font files.
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm}', '**/*-latin-wght-normal-*.woff2'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
       manifest: {
         name: 'Lean 80',
         short_name: 'Lean 80',
         description: 'Personal training and nutrition coach',
-        theme_color: '#0b0f14',
-        background_color: '#0b0f14',
+        theme_color: '#0e100f',
+        background_color: '#0e100f',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',

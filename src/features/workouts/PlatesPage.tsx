@@ -6,7 +6,7 @@ import { PlateCalculator } from './PlateCalculator';
 export function PlatesPage(): ReactNode {
   const profile = useProfile();
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title="Plates" />
       <div className="px-4">
         <Card>

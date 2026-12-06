@@ -43,7 +43,7 @@ export function BlocksPage(): ReactNode {
   const verdict = blockVerdict(stats);
 
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title="Blocks" />
       <div className="space-y-4 px-4">
         <p className="text-sm text-muted">
@@ -84,7 +84,7 @@ export function BlocksPage(): ReactNode {
               <label className="block">
                 <Label>Programme</Label>
                 <select
-                  className="min-h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-white"
+                  className="min-h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-ink"
                   value={programmeId}
                   onChange={(e) => setProgrammeId(e.target.value)}
                 >

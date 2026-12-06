@@ -43,7 +43,7 @@ export function AddFoodPage(): ReactNode {
   };
 
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader
         title="Add food"
         right={
@@ -83,7 +83,7 @@ export function AddFoodPage(): ReactNode {
       </div>
 
       {toast && (
-        <div className="fixed inset-x-4 bottom-20 z-30 mx-auto flex max-w-md items-center justify-between rounded-xl border border-line bg-surface-2 px-4 py-2 text-sm shadow-lg">
+        <div className="fixed inset-x-4 bottom-[calc(var(--dock)+16px)] z-30 mx-auto flex max-w-md items-center justify-between rounded-xl border border-line bg-surface-2 px-4 py-2 text-sm shadow-lg">
           <span>{toast.text}</span>
           <button
             type="button"

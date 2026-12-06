@@ -120,7 +120,7 @@ export function CoachSettingsPage(): ReactNode {
 
   const history = profile.calorieHistory ?? [];
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader
         title="Coach settings"
         right={

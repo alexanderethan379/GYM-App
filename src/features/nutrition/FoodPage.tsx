@@ -135,7 +135,7 @@ export function FoodPage(): ReactNode {
       </div>
 
       {toast && (
-        <div className="fixed inset-x-4 bottom-40 z-30 mx-auto flex max-w-md items-center justify-between rounded-xl border border-line bg-surface-2 px-4 py-2 text-sm shadow-lg">
+        <div className="fixed inset-x-4 bottom-[calc(var(--dock)+80px)] z-30 mx-auto flex max-w-md items-center justify-between rounded-xl border border-line bg-surface-2 px-4 py-2 text-sm shadow-lg">
           <span>{toast.text}</span>
           {toast.undo && (
             <button
@@ -152,8 +152,8 @@ export function FoodPage(): ReactNode {
         </div>
       )}
 
-      <div className="fixed inset-x-0 bottom-16 z-20 mx-auto max-w-lg px-4 pb-3">
-        <Button variant="primary" className="w-full text-lg shadow-lg" onClick={() => navigate(addUrl())}>
+      <div className="fixed inset-x-0 bottom-[var(--dock)] z-20 mx-auto max-w-lg px-4 pb-3">
+        <Button className="w-full border-accent/40 text-lg font-semibold !text-accent shadow-lg shadow-black/40" onClick={() => navigate(addUrl())}>
           + Add food
         </Button>
       </div>

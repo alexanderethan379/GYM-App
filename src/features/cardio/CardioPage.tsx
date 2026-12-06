@@ -81,8 +81,8 @@ export function CardioPage(): ReactNode {
         </section>
       </div>
 
-      <div className="pb-safe fixed inset-x-0 bottom-16 z-10 mx-auto max-w-lg px-4 pb-3">
-        <Button variant="primary" className="w-full text-lg shadow-lg" onClick={() => setLogging(true)}>
+      <div className="fixed inset-x-0 bottom-[var(--dock)] z-10 mx-auto max-w-lg px-4 pb-3">
+        <Button className="w-full border-accent/40 text-lg font-semibold !text-accent shadow-lg shadow-black/40" onClick={() => setLogging(true)}>
           Log cardio
         </Button>
       </div>
@@ -104,7 +104,7 @@ function Meter({ label, value, target, unit }: { label: string; value: number; t
         </span>
       </p>
       <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={label} aria-valuenow={Math.round(pct * 100)}>
-        <div className={`h-full rounded-full ${pct >= 1 ? 'bg-accent' : 'bg-sky-400'}`} style={{ width: `${pct * 100}%` }} />
+        <div className={`h-full rounded-full ${pct >= 1 ? 'bg-accent' : 'bg-info'}`} style={{ width: `${pct * 100}%` }} />
       </div>
       <p className="mt-0.5 text-xs text-muted">{label}</p>
     </div>

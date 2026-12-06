@@ -2,16 +2,31 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Graphite palette: charcoal ground, lime accent. See the redesign canvas. */
 @theme {
-  --color-bg: #0b0f14;
-  --color-surface: #121821;
-  --color-surface-2: #1a2230;
-  --color-line: #263142;
-  --color-muted: #8b98aa;
-  --color-accent: #34d399;
-  --color-accent-strong: #10b981;
-  --color-warn: #fbbf24;
+  --color-bg: #0e100f;
+  --color-surface: #161a18;
+  --color-surface-2: #1d221f;
+  --color-line: #2a302c;
+  --color-muted: #8a938e;
+  --color-soft: #aeb6b1;
+  --color-ink: #e9eeea;
+  --color-accent: #c6f432;
+  --color-accent-strong: #a8d61a;
+  --color-accent-ink: #0e100f;
+  --color-accent-soft: #d4f27a;
+  --color-info: #5ab4f0;
+  --color-warn: #f5a524;
   --color-danger: #f87171;
+
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+:root {
+  /* Space kept clear for the floating action dock; App sets 0 when the dock is hidden. */
+  --dock: calc(84px + env(safe-area-inset-bottom));
 }
 
 html,
@@ -22,10 +37,11 @@ body,
 
 body {
   background: var(--color-bg);
-  color: #e6edf5;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+  font-feature-settings: 'cv11', 'ss01';
 }
 
 input,
@@ -34,6 +50,25 @@ textarea {
   font-size: 16px; /* stops iOS zooming on focus */
 }
 
+/* Numbers: monospace with tabular figures. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+.pb-dock {
+  padding-bottom: calc(var(--dock) + 16px);
 }

@@ -16,7 +16,7 @@ export function MealsPage(): ReactNode {
   const [status, setStatus] = useState('');
 
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title="Saved meals" right={<Button variant="ghost" onClick={() => navigate('/food')}>Done</Button>} />
       <div className="space-y-3 px-4">
         <p className="text-sm text-muted">★ favourites appear as one-tap buttons on the Food screen. To save a new meal, log it once, then tap "Save as meal" under it.</p>

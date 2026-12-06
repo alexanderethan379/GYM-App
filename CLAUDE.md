@@ -20,8 +20,8 @@ Personal, single-user, local-first training & nutrition coach PWA. The full prod
 ## Folder layout
 ```
 src/
-  app/          App shell, routing, layout, bottom nav
-  features/     One folder per area: workouts, nutrition, cardio, body, coach, today, review, settings
+  app/          App shell, routing, section menu, action dock
+  features/     One folder per area: workouts, nutrition, cardio, body, coach, today, review, progress, settings
   domain/       Pure logic, no React or Dexie imports (parser, e1RM, plates, coach rules)
   coach/        Coach engine: rules/, config.ts (all thresholds), types.ts
   db/           Dexie schema, migrations, repositories, demo data seed
@@ -39,6 +39,7 @@ src/
 - **Data model:** every record has `id` (UUID string via `crypto.randomUUID()`), `createdAt`, `updatedAt` (ISO strings), and optional `deletedAt` (soft delete) so cloud sync can be added later. Event records (sets, food entries, cardio, weigh-ins) also carry the user-editable timestamp of when it happened (`at`).
 - **Units:** store kg, g, km, minutes. Display 24-hour time and UK dates (`dd/MM/yyyy`). Format through `src/lib/format.ts` only.
 - **Dexie schema changes** must bump the version and add a migration; never edit an old version in place.
+- **Look:** Graphite theme (charcoal, lime accent `--color-accent`, Space Grotesk headings, JetBrains Mono for numbers via `.num`). Use theme tokens from `src/index.css`, never raw hex. Navigation is the page title (section menu) plus the floating action dock; fixed bottom bars sit at `bottom-[var(--dock)]`.
 - **Mobile first:** design at 375 px wide, tap targets ≥ 44 px, primary actions reachable by thumb (bottom of screen).
 - **Tests:** every parser case and every coach rule has unit tests, using the examples from SPEC.md as test cases. Run `npm test` and `npm run build` before committing.
 - **Types:** no `any`. Prefer discriminated unions and explicit return types on exported functions.
