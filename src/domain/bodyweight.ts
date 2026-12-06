@@ -84,3 +84,19 @@ export function weeklyRate(weighIns: WeighInLike[], windowDays = 7, now?: Date):
     weighInsUsed: recent.length,
   };
 }
+
+/**
+ * Trend weight on a given day (for labelling photos), or undefined when no
+ * weigh-in falls within `maxGapDays` of it. Uses the trend so one salty
+ * dinner does not skew the label.
+ */
+export function trendWeightOn(weighIns: WeighInLike[], date: Date, windowDays = 7, maxGapDays = 3): number | undefined {
+  const day = startOfDay(date).getTime();
+  const near = weighIns.some((w) => Math.abs(startOfDay(new Date(w.at)).getTime() - day) <= maxGapDays * DAY_MS);
+  if (!near) return undefined;
+  const series = trendSeries(weighIns, windowDays, addDays(startOfDay(date), maxGapDays));
+  const exact = series.find((p) => p.date.getTime() === day);
+  if (exact) return exact.trend;
+  // Photo taken before the first weigh-in: use the closest point after it.
+  return series.find((p) => p.date.getTime() > day)?.trend;
+}

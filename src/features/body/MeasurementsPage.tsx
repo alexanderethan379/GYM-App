@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useCoachConfig } from '../../app/hooks';
 import { waistRule } from '../../coach/rules/measurements';
-import { addMeasurement, addPhoto, deleteMeasurement, deletePhoto, listMeasurements, listPhotos } from '../../db/bodyRepo';
+import { addMeasurement, deleteMeasurement, listMeasurements } from '../../db/bodyRepo';
 import { db } from '../../db/db';
 import { alive } from '../../db/repo';
-import type { Measurement, PhotoPose, ProgressPhoto } from '../../db/types';
+import type { Measurement } from '../../db/types';
 import { formatDate, formatNumber, formatSigned, toLocalInputValue } from '../../lib/format';
 import { Button, Card, Empty, Input, Label, PageHeader } from '../../ui/kit';
 import { CoachCard } from '../coach/CoachCard';
@@ -79,7 +80,10 @@ export function MeasurementsPage(): ReactNode {
         )}
 
         <MeasurementList rows={rows} />
-        <Photos />
+        <Link to="/body/photos" className="flex min-h-14 items-center justify-between rounded-2xl border border-line bg-surface px-4 active:bg-surface-2">
+          <span className="font-semibold">Progress photos</span>
+          <span className="text-sm text-accent">Compare ›</span>
+        </Link>
       </div>
     </div>
   );
@@ -140,153 +144,6 @@ function MeasurementList({ rows }: { rows: Measurement[] }): ReactNode {
           )}
         </table>
       </div>
-    </section>
-  );
-}
-
-const POSES: PhotoPose[] = ['front', 'side', 'back', 'other'];
-
-/** Scales a photo down to at most 1280 px and re-encodes it as JPEG, so local storage stays small. */
-async function shrink(file: File): Promise<{ data: ArrayBuffer; mime: string; width: number; height: number }> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
-  const width = Math.round(bitmap.width * scale);
-  const height = Math.round(bitmap.height * scale);
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not read the photo'))), 'image/jpeg', 0.82));
-  return { data: await blob.arrayBuffer(), mime: 'image/jpeg', width, height };
-}
-
-function usePhotoUrl(photo: ProgressPhoto | undefined): string | undefined {
-  const url = useMemo(() => (photo ? URL.createObjectURL(new Blob([photo.data], { type: photo.mime })) : undefined), [photo]);
-  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
-  return url;
-}
-
-function Thumb({ photo, selected, onSelect }: { photo: ProgressPhoto; selected: boolean; onSelect: () => void }): ReactNode {
-  const url = usePhotoUrl(photo);
-  return (
-    <button type="button" onClick={onSelect} className={`relative aspect-[3/4] overflow-hidden rounded-lg border-2 ${selected ? 'border-accent' : 'border-transparent'}`}>
-      {url && <img src={url} alt={`${photo.pose} ${formatDate(photo.at)}`} className="h-full w-full object-cover" />}
-      <span className="absolute inset-x-0 bottom-0 bg-black/60 px-1 text-[11px]">
-        {formatDate(photo.at).slice(0, 5)} · {photo.pose}
-      </span>
-    </button>
-  );
-}
-
-function Big({ photo, label }: { photo: ProgressPhoto | undefined; label: string }): ReactNode {
-  const url = usePhotoUrl(photo);
-  return (
-    <figure className="flex-1">
-      <div className="aspect-[3/4] overflow-hidden rounded-lg bg-surface-2">{url && <img src={url} alt={label} className="h-full w-full object-cover" />}</div>
-      <figcaption className="mt-1 text-center text-xs text-muted">{photo ? `${label}: ${formatDate(photo.at)}` : label}</figcaption>
-    </figure>
-  );
-}
-
-function Photos(): ReactNode {
-  const photos = useLiveQuery(() => listPhotos(), []);
-  const [pose, setPose] = useState<PhotoPose>('front');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [selected, setSelected] = useState<string | undefined>();
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  if (!photos) return null;
-
-  const samePose = photos.filter((p) => p.pose === pose);
-  const chosen = photos.find((p) => p.id === selected) ?? samePose.at(-1);
-  const firstOfPose = photos.find((p) => p.pose === chosen?.pose);
-
-  return (
-    <section className="space-y-2">
-      <h2 className="text-lg font-semibold">Progress photos</h2>
-      <p className="text-sm text-muted">Stored only on this phone (they are in a backup only if you tick “include photos”). Same spot, light and pose each time.</p>
-      <div className="grid grid-cols-4 gap-1">
-        {POSES.map((p) => (
-          <button
-            key={p}
-            type="button"
-            aria-pressed={pose === p}
-            onClick={() => {
-              setPose(p);
-              setSelected(undefined);
-            }}
-            className={`min-h-11 rounded-lg border text-sm capitalize ${pose === p ? 'border-accent bg-accent/15 text-accent' : 'border-line text-muted'}`}
-          >
-            {p}
-          </button>
-        ))}
-      </div>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (!file) return;
-          setBusy(true);
-          setError('');
-          void shrink(file)
-            .then((img) => addPhoto({ at: new Date().toISOString(), pose, ...img }))
-            .then((p) => setSelected(p.id))
-            .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Could not save the photo'))
-            .finally(() => setBusy(false));
-        }}
-      />
-      <Button variant="primary" className="w-full" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? 'Saving…' : `Add ${pose} photo`}
-      </Button>
-      {error && <p className="text-sm text-danger">{error}</p>}
-
-      {chosen && (
-        <Card className="space-y-2 p-3">
-          <div className="flex gap-2">
-            <Big photo={firstOfPose !== chosen ? firstOfPose : undefined} label="First" />
-            <Big photo={chosen} label="Selected" />
-          </div>
-          {confirmDelete ? (
-            <Button
-              variant="danger"
-              className="w-full"
-              onClick={() =>
-                void deletePhoto(chosen.id).then(() => {
-                  setSelected(undefined);
-                  setConfirmDelete(false);
-                })
-              }
-            >
-              Tap again to delete this photo
-            </Button>
-          ) : (
-            <Button variant="ghost" className="w-full" onClick={() => setConfirmDelete(true)}>
-              Delete selected photo
-            </Button>
-          )}
-        </Card>
-      )}
-      {photos.length > 0 && (
-        <div className="grid grid-cols-4 gap-1">
-          {[...photos].reverse().map((p) => (
-            <Thumb
-              key={p.id}
-              photo={p}
-              selected={p.id === chosen?.id}
-              onSelect={() => {
-                setSelected(p.id);
-                setConfirmDelete(false);
-              }}
-            />
-          ))}
-        </div>
-      )}
     </section>
   );
 }

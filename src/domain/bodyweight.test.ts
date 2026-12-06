@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyAverages, trendSeries, weeklyRate } from './bodyweight';
+import { dailyAverages, trendSeries, trendWeightOn, weeklyRate } from './bodyweight';
 
 const at = (day: number, hour = 7): string => new Date(2026, 10, day, hour, 0).toISOString();
 
@@ -45,5 +45,24 @@ describe('weeklyRate', () => {
     const r = weeklyRate(weighIns)!;
     expect(r.kgPerWeek).toBeCloseTo(0.2, 5);
     expect(r.pctPerWeek).toBeCloseTo((0.2 / r.comparedTrend) * 100, 5);
+  });
+});
+
+describe('trendWeightOn (photo labels)', () => {
+  const w = (day: number, kg: number) => ({ at: new Date(2026, 10, day, 7).toISOString(), kg });
+  const weighIns = [w(1, 72), w(2, 72.4), w(3, 72.2), w(10, 73)];
+
+  it('uses the trend weight on the photo day', () => {
+    expect(trendWeightOn(weighIns, new Date(2026, 10, 3, 19))).toBeCloseTo(72.2, 5);
+  });
+  it('a photo a day or two after the last weigh-in still gets a weight', () => {
+    expect(trendWeightOn(weighIns, new Date(2026, 10, 5, 9))).toBeCloseTo(72.2, 5);
+  });
+  it('a photo just before the first weigh-in uses the first trend point', () => {
+    expect(trendWeightOn(weighIns, new Date(2026, 9, 30, 9))).toBeCloseTo(72, 5);
+  });
+  it('no weigh-in within 3 days: no label rather than a guess', () => {
+    expect(trendWeightOn(weighIns, new Date(2026, 10, 20))).toBeUndefined();
+    expect(trendWeightOn([], new Date(2026, 10, 3))).toBeUndefined();
   });
 });

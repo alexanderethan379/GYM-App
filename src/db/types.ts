@@ -48,6 +48,17 @@ export interface Profile extends BaseRecord {
   calorieTargetSetAt?: string;
   /** Every calorie target change, newest last. */
   calorieHistory?: CalorieChange[];
+  /** Deload weeks taken, oldest first. Unindexed, so no schema change. */
+  deloads?: DeloadPeriod[];
+  /** Show today's open to-dos as a number on the app icon (installed app only). */
+  appBadge?: boolean;
+}
+
+export interface DeloadPeriod {
+  /** yyyy-mm-dd, first day of the deload. */
+  start: string;
+  /** yyyy-mm-dd, last day of the deload (inclusive). */
+  end: string;
 }
 
 export interface CalorieChange {

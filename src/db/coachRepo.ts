@@ -126,11 +126,13 @@ export async function loadCoachInput(
       day: c.day,
       ...(c.sleepHours !== undefined && { sleepHours: c.sleepHours }),
       ...(c.steps !== undefined && { steps: c.steps }),
+      ...(c.energy !== undefined && { energy: c.energy }),
     })),
     ...(lastSession && { lastSession }),
     exercises: coachExercises,
     weekMuscleSets,
     measurements: measurements.filter(alive).map((m) => ({ at: m.at, ...(m.waistCm !== undefined && { waistCm: m.waistCm }) })),
+    deloads: profile.deloads ?? [],
   };
   return { input, week };
 }
@@ -154,4 +156,26 @@ export async function clearCalorieTarget(database: Lean80DB = db): Promise<void>
   if (!profile) return;
   const { calorieTargetKcal: _k, calorieTargetSetAt: _s, ...rest } = profile;
   await database.profile.put({ ...rest, updatedAt: nowIso() });
+}
+
+/** Starts a deload week today (or replaces the current one), so session targets drop and stall flags pause. */
+export async function startDeload(days: number, now: Date = new Date(), database: Lean80DB = db): Promise<void> {
+  const profile = await database.profile.get(PROFILE_ID);
+  if (!profile) return;
+  const today = startOfDay(now);
+  const period = { start: dayKey(today), end: dayKey(addDays(today, Math.max(1, days) - 1)) };
+  const kept = (profile.deloads ?? []).filter((p) => p.end < period.start);
+  await database.profile.update(PROFILE_ID, { deloads: [...kept, period], updatedAt: nowIso() });
+}
+
+/** Ends a running deload today: it stays in the history, finishing yesterday. */
+export async function endDeload(now: Date = new Date(), database: Lean80DB = db): Promise<void> {
+  const profile = await database.profile.get(PROFILE_ID);
+  if (!profile?.deloads?.length) return;
+  const today = dayKey(now);
+  const yesterday = dayKey(addDays(startOfDay(now), -1));
+  const deloads = profile.deloads
+    .map((p) => (p.start <= today && today <= p.end ? { ...p, end: yesterday } : p))
+    .filter((p) => p.end >= p.start);
+  await database.profile.update(PROFILE_ID, { deloads, updatedAt: nowIso() });
 }

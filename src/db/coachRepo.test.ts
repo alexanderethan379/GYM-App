@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_COACH_CONFIG as config } from '../coach/config';
 import { runCoach } from '../coach/engine';
 import { addCardio, cardioThisWeek, getCheckIn, saveCheckIn } from './cardioRepo';
-import { clearCalorieTarget, loadCoachInput, setCalorieTarget } from './coachRepo';
+import { clearCalorieTarget, endDeload, loadCoachInput, setCalorieTarget, startDeload } from './coachRepo';
 import { Lean80DB } from './db';
 import { loadDemoData } from './demo';
 import { ensureSeeded, getProfile } from './repo';
@@ -67,5 +67,27 @@ describe('coach on demo data', () => {
     expect(ids).toContain('fatigue');
     expect(result.next).toBeDefined();
     for (const r of result.recommendations) expect(r.because.length).toBeGreaterThan(0);
+  });
+});
+
+describe('deload weeks', () => {
+  it('starts a deload, shows it in the coach, pauses stall flags, and ends early', async () => {
+    const now = new Date(2026, 11, 2, 18, 0);
+    await startDeload(7, now, database);
+    expect((await getProfile(database)).deloads).toEqual([{ start: '2026-12-02', end: '2026-12-08' }]);
+    const { input, result } = await coachAt(now);
+    expect(input.deloads).toHaveLength(1);
+    expect(result.recommendations.find((r) => r.id === 'deload:active')?.message).toContain('7 days left');
+    expect(result.recommendations.some((r) => r.id.startsWith('stall:'))).toBe(false);
+
+    await endDeload(new Date(2026, 11, 5, 9), database);
+    expect((await getProfile(database)).deloads).toEqual([{ start: '2026-12-02', end: '2026-12-04' }]);
+  });
+
+  it('ending on the first day removes it', async () => {
+    const now = new Date(2026, 11, 2, 18, 0);
+    await startDeload(7, now, database);
+    await endDeload(now, database);
+    expect((await getProfile(database)).deloads).toEqual([]);
   });
 });

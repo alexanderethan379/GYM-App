@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { badgeSupported, clearBadge } from '../glance/useTodayStatus';
 import { useCoachConfig, useProfile } from '../../app/hooks';
 import { loadDemoData, resetAllData } from '../../db/demo';
 import { ensureSeeded, updateProfile } from '../../db/repo';
@@ -92,6 +93,37 @@ export function SettingsPage(): ReactNode {
               </label>
             ))}
           </div>
+        </Card>
+
+        <Card className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">App icon badge</h2>
+              <p className="text-xs text-muted">Shows today’s open to-dos (weigh-in, check-in, training, protein) as a number on the installed app’s icon.</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!!profile.appBadge}
+              aria-label="App icon badge"
+              disabled={!badgeSupported()}
+              onClick={() => {
+                const on = !profile.appBadge;
+                if (on && 'Notification' in window && Notification.permission === 'default') void Notification.requestPermission();
+                if (!on) clearBadge();
+                void updateProfile({ appBadge: on });
+              }}
+              className={`relative h-8 w-14 shrink-0 rounded-full transition-colors disabled:opacity-40 ${profile.appBadge ? 'bg-accent' : 'bg-line'}`}
+            >
+              <span className={`absolute top-1 h-6 w-6 rounded-full bg-ink transition-[left] ${profile.appBadge ? 'left-7 !bg-accent-ink' : 'left-1'}`} />
+            </button>
+          </div>
+          <p className="text-xs text-muted">
+            {badgeSupported()
+              ? 'Updates whenever you open the app (there is no server to push updates). On iPhone, allow notifications when asked or the badge stays hidden.'
+              : 'This browser can’t badge the icon. Install Lean 80 to the home screen and open it from there.'}{' '}
+            <Link to="/glance" className="text-accent">Open Glance ›</Link>
+          </p>
         </Card>
 
         <RemindersSettings />

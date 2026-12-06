@@ -25,6 +25,13 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
+        // Long-press the installed icon (Android, desktop) for these. iOS ignores shortcuts.
+        shortcuts: [
+          { name: 'Glance', short_name: 'Glance', description: 'Macros left, next session and today’s to-dos', url: '/glance', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Log food', short_name: 'Food', url: '/food/add', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Start workout', short_name: 'Workout', url: '/train', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Weigh in', short_name: 'Weigh in', url: '/body', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+        ],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

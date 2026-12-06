@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { mergeConfig, type CoachConfig } from '../coach/config';
+import { activeDeload } from '../coach/rules/deload';
 import { db, PROFILE_ID } from '../db/db';
 import { alive } from '../db/repo';
 import type { Exercise, Profile, Programme } from '../db/types';
@@ -29,4 +30,10 @@ export function useExercises(): Map<string, Exercise> | undefined {
     const all = await db.exercises.toArray();
     return new Map(all.filter(alive).map((e) => [e.id, e]));
   }, []);
+}
+
+/** The deload week running today, if any. */
+export function useActiveDeload(): { start: string; end: string } | undefined {
+  const profile = useProfile();
+  return profile?.deloads ? activeDeload(profile.deloads, new Date()) : undefined;
 }

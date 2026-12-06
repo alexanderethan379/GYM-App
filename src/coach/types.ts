@@ -10,7 +10,8 @@ export type RecommendationAction =
   | { kind: 'start-workout' }
   | { kind: 'check-weigh-ins' }
   | { kind: 'weigh-in' }
-  | { kind: 'open-review' };
+  | { kind: 'open-review' }
+  | { kind: 'start-deload'; days: number };
 
 export interface Recommendation {
   /** Stable id so the UI can de-duplicate, e.g. "progression:<exerciseId>". */

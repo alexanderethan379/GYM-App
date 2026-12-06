@@ -23,7 +23,7 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
       { to: '/train', label: 'Train' },
       { to: '/programme', label: 'Programme' },
       { to: '/exercises', label: 'Exercises' },
-      { to: '/volume', label: 'Volume' },
+      { to: '/volume', label: 'Muscle map' },
       { to: '/blocks', label: 'Blocks' },
       { to: '/plates', label: 'Plates' },
     ],
@@ -57,6 +57,7 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
     links: [
       { to: '/body', label: 'Weight' },
       { to: '/body/measurements', label: 'Measurements' },
+      { to: '/body/photos', label: 'Photos' },
     ],
   },
   {
@@ -98,9 +99,14 @@ export function SectionMenuProvider({ children }: { children: ReactNode }): Reac
             className="relative mx-auto mt-[max(env(safe-area-inset-top),12px)] max-h-[calc(100vh-24px)] w-[calc(100%-24px)] max-w-md overflow-y-auto rounded-3xl border border-line bg-surface p-4 shadow-2xl shadow-black/60"
           >
             <div className="mb-3 flex items-center justify-between">
-              <Link to="/" className={`flex min-h-11 items-center gap-1.5 font-display text-2xl font-bold ${pathname === '/' ? 'text-accent' : ''}`}>
-                Overview
-              </Link>
+              <div className="flex items-baseline gap-4">
+                <Link to="/" className={`flex min-h-11 items-center gap-1.5 font-display text-2xl font-bold ${pathname === '/' ? 'text-accent' : ''}`}>
+                  Overview
+                </Link>
+                <Link to="/glance" className={`flex min-h-11 items-center font-display text-lg font-semibold ${pathname === '/glance' ? 'text-accent' : 'text-muted'}`}>
+                  Glance
+                </Link>
+              </div>
               <button type="button" aria-label="Close menu" className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted active:bg-surface-2" onClick={() => setOpen(false)}>
                 <Chevron dir="up" />
               </button>
