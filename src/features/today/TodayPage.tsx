@@ -22,6 +22,9 @@ import { CoachCard } from '../coach/CoachCard';
 import { useCoach, useMinute, type CoachState } from '../coach/useCoach';
 import { useDayEntries, useMacroTargets } from '../nutrition/useNutrition';
 import { useNextWorkout } from '../workouts/useNextWorkout';
+import { useSessionTargets } from '../workouts/useSessionTargets';
+import { changeTag } from '../../coach/rules/autoProgression';
+import { useActiveDeload } from '../../app/hooks';
 
 const isToday = (d: Date): boolean => startOfDay(d).getTime() === startOfDay(new Date()).getTime();
 
@@ -65,6 +68,10 @@ function WorkoutHero({ coach }: { coach: CoachState | undefined }): ReactNode {
   }
 
   const sets = nextDay?.exercises.reduce((n, e) => n + e.sets, 0) ?? 0;
+  const targets = useSessionTargets(!open && !done ? nextDay : undefined);
+  const deload = useActiveDeload();
+  const up = targets?.filter((t) => t.target?.kind === 'add-weight') ?? [];
+  const shown = [...up, ...(targets?.filter((t) => t.target && t.target.kind !== 'add-weight') ?? [])].slice(0, 3);
   return (
     <section className="rounded-2xl border border-accent/25 bg-[#171c12] p-4" aria-label="Workout">
       <Eyebrow className="!text-accent-soft">{open ? 'In progress' : done ? 'Trained today' : rest ? 'Rest day · next up' : 'Next session'}</Eyebrow>
@@ -88,6 +95,30 @@ function WorkoutHero({ coach }: { coach: CoachState | undefined }): ReactNode {
           </Button>
         )}
       </div>
+      {shown.length > 0 && (
+        <div className="mt-3 border-t border-accent/15 pt-2.5">
+          <p className="eyebrow flex justify-between">
+            <span>{deload ? 'Deload targets' : up.length > 0 ? `${up.length} lift${up.length === 1 ? '' : 's'} ready for more weight` : 'Targets'}</span>
+            <Link to="/glance" className="normal-case tracking-normal text-accent">
+              All ›
+            </Link>
+          </p>
+          <ul className="mt-1.5 space-y-1">
+            {shown.map((t) => {
+              const tag = t.target && changeTag(t.target);
+              return (
+                <li key={t.exerciseId} className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="truncate">{t.name}</span>
+                  <span className="num shrink-0 text-xs">
+                    {t.target?.label}
+                    {tag && <span className={`ml-1.5 ${t.target!.changeKg < 0 ? 'text-info' : 'text-accent'}`}>{tag}</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

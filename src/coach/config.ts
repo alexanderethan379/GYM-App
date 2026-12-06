@@ -159,6 +159,33 @@ export interface CoachConfig {
     /** Weigh-in nudge shows from wake time until this hour. */
     weighInUntilHour: number;
   };
+  /** Auto-progression: next-session targets for each exercise (double progression). */
+  progression: {
+    /** Every set beat the top of the range by this many reps: jump two increments instead of one. */
+    bigJumpExtraReps: number;
+  };
+  /** Deload detection across all lifts, and what a deload week looks like. */
+  deload: {
+    /** Recent window: lifts are judged on their best session in these days… */
+    recentDays: number;
+    /** …against their best in this many days before it. */
+    baselineDays: number;
+    /** Fewest lifts with data in both windows before the rule speaks. */
+    minLifts: number;
+    /** Share of those lifts (0–1) that must be flat or down. */
+    stalledShare: number;
+    /** A lift counts as progressing above this % gain (e1RM or session volume). */
+    progressPct: number;
+    /** A lift counts as dropping when e1RM falls more than this %. */
+    dropPct: number;
+    /** No new deload flag within this many weeks of the last deload ending. */
+    cooldownWeeks: number;
+    /** Deload week: working weights at this % of normal… */
+    loadPct: number;
+    /** …with this many fewer sets per exercise (never below 1). */
+    setReduction: number;
+    lengthDays: number;
+  };
   /** Progression screen: projected bodyweight and lift trends. */
   projection: {
     /** Weeks of sessions the lift trend line is fitted to. */
@@ -280,6 +307,21 @@ export const DEFAULT_COACH_CONFIG: CoachConfig = {
   },
   nudges: {
     weighInUntilHour: 12,
+  },
+  progression: {
+    bigJumpExtraReps: 3,
+  },
+  deload: {
+    recentDays: 14,
+    baselineDays: 28,
+    minLifts: 4,
+    stalledShare: 0.6,
+    progressPct: 1,
+    dropPct: 2,
+    cooldownWeeks: 4,
+    loadPct: 90,
+    setReduction: 1,
+    lengthDays: 7,
   },
   projection: {
     liftWindowWeeks: 8,

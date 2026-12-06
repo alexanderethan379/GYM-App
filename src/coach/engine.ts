@@ -9,6 +9,7 @@ import type { CoachConfig } from './config';
 import { adaptiveCaloriesRule } from './rules/adaptive';
 import { rapidLossRule, stepsRule, weightJumpRule } from './rules/body';
 import { cardioRule } from './rules/cardio';
+import { activeDeload, deloadRule, type DeloadPeriodLike } from './rules/deload';
 import { fatigueRule, type FatigueInput } from './rules/fatigue';
 import { applyCalorieGuardrails } from './rules/guardrails';
 import { macroTargets, mifflinStJeorBmr, type MacroTargets } from './rules/macroTargets';
@@ -50,7 +51,7 @@ export interface CoachInput {
   /** This week's cardio. */
   cardio: readonly CardioLike[];
   /** Last 7 days of check-ins, oldest first. */
-  checkIns: readonly { day: string; sleepHours?: number; steps?: number }[];
+  checkIns: readonly { day: string; sleepHours?: number; steps?: number; energy?: number }[];
   /** The latest finished session compared with the one before, per exercise. */
   lastSession?: Omit<FatigueInput, 'sleepHours'> & { at: string };
   /** Programme exercises with their history, for stall checks. */
@@ -59,6 +60,8 @@ export interface CoachInput {
   weekMuscleSets?: MuscleSets;
   /** Body measurements (waist etc.), any order. */
   measurements?: readonly MeasurementLike[];
+  /** Deload weeks taken (yyyy-mm-dd, inclusive). */
+  deloads?: readonly DeloadPeriodLike[];
 }
 
 export interface CoachResult {
@@ -199,9 +202,14 @@ export function runCoach(input: CoachInput, config: CoachConfig): CoachResult {
     );
   }
 
+  const deloads = input.deloads ?? [];
+  recs.push(deloadRule({ now, lifts: input.exercises, bodyweightKg: weight.kg, checkIns: input.checkIns, deloads }, config));
+
+  // A running deload is the fix for stalls, so don't repeat them during it.
+  const deloading = !!activeDeload(deloads, now);
   const seen = new Set<string>();
   const stalls: Recommendation[] = [];
-  for (const ex of input.exercises) {
+  for (const ex of deloading ? [] : input.exercises) {
     const r = stallRule({ exerciseId: ex.id, exerciseName: ex.name, repMin: ex.repMin, repMax: ex.repMax, history: ex.history }, config);
     if (r && !seen.has(r.id)) {
       seen.add(r.id);

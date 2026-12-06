@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { progressionRule } from '../../coach/rules/progression';
+import { changeTag, nextTarget } from '../../coach/rules/autoProgression';
+import { useActiveDeload, useCoachConfig } from '../../app/hooks';
 import { parseSets, describeSets, type ParseResult } from '../../domain/parser';
 import { addSets, deleteSet, exerciseHistory, updateSet } from '../../db/repo';
 import type { Exercise, Profile, ProgrammeExercise, WorkoutSet } from '../../db/types';
@@ -21,6 +22,8 @@ interface Props {
 
 export function ExerciseLogCard({ sessionId, exercise, slot, sets, profile }: Props): ReactNode {
   const timer = useRestTimer();
+  const config = useCoachConfig();
+  const deload = useActiveDeload();
   const [text, setText_] = useState('');
   const [showPlates, setShowPlates] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -36,15 +39,12 @@ export function ExerciseLogCard({ sessionId, exercise, slot, sets, profile }: Pr
   const repMax = slot?.repMax ?? 9;
   const plannedSets = slot?.sets ?? 2;
   const restSec = slot?.restSec ?? profile.defaultRestSec;
-  const hint = progressionRule({
-    exerciseId: exercise.id,
-    exerciseName: exercise.name,
-    repMin,
-    repMax,
-    plannedSets,
-    incrementKg: profile.incrementKg[exercise.equipment],
-    last: previous,
-  });
+
+  const target = nextTarget(
+    { repMin, repMax, plannedSets, incrementKg: profile.incrementKg[exercise.equipment], last: previous, deload: !!deload },
+    config,
+  );
+  const tag = target && changeTag(target);
 
   const parsed: ParseResult | null = text.trim() ? parseSets(text) : null;
   const working = sets.filter((s) => !s.isWarmup);
@@ -83,7 +83,27 @@ export function ExerciseLogCard({ sessionId, exercise, slot, sets, profile }: Pr
           {setsText(lastWorking)}
         </p>
       )}
-      {hint && <p className="mt-1 text-sm text-accent">{hint.message}</p>}
+      {target && (
+        <div className={`mt-2 flex items-center gap-3 rounded-xl border px-3 py-2 ${target.kind === 'deload' ? 'border-info/40 bg-info/10' : target.kind === 'add-weight' ? 'border-accent/40 bg-accent/10' : 'border-line bg-surface-2'}`}>
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow flex items-center gap-2">
+              {target.kind === 'deload' ? 'Deload target' : 'Target today'}
+              {tag && <span className={`num normal-case tracking-normal ${target.changeKg < 0 ? 'text-info' : 'text-accent'}`}>{tag}</span>}
+            </p>
+            <p className="num truncate text-base font-semibold">{target.label}</p>
+            <p className="truncate text-xs text-muted">{target.reason}</p>
+          </div>
+          {working.length === 0 && (
+            <button
+              type="button"
+              className="min-h-11 shrink-0 rounded-lg border border-accent/50 px-3 text-sm font-semibold text-accent active:bg-accent/15"
+              onClick={() => setText_(target.quickEntry)}
+            >
+              Use
+            </button>
+          )}
+        </div>
+      )}
 
       {sets.length > 0 && (
         <ol className="mt-3 space-y-1">

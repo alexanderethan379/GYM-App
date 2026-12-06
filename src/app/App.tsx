@@ -2,10 +2,14 @@ import { useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ActionDock, dockHidden } from './ActionDock';
 import { SectionMenuProvider } from './SectionMenu';
+import { useProfile } from './hooks';
+import { BadgeSync } from '../features/glance/useTodayStatus';
 import { PrsPage } from '../features/progress/PrsPage';
 import { ProgressionPage } from '../features/progress/ProgressionPage';
 import { BodyPage } from '../features/body/BodyPage';
 import { MeasurementsPage } from '../features/body/MeasurementsPage';
+import { PhotosPage } from '../features/body/PhotosPage';
+import { GlancePage } from '../features/glance/GlancePage';
 import { ProgressPage } from '../features/review/ProgressPage';
 import { ReviewPage } from '../features/review/ReviewPage';
 import { BlocksPage } from '../features/workouts/BlocksPage';
@@ -35,12 +39,19 @@ function DockSpacing(): null {
   return null;
 }
 
+/** Runs the icon badge only when it is switched on, so nothing extra runs otherwise. */
+function Badge(): ReactNode {
+  const profile = useProfile();
+  return profile?.appBadge ? <BadgeSync /> : null;
+}
+
 export function App(): ReactNode {
   return (
     <BrowserRouter>
       <RestTimerProvider>
         <SectionMenuProvider>
         <DockSpacing />
+        <Badge />
         <main className="mx-auto min-h-full max-w-lg">
           <Routes>
             <Route path="/" element={<TodayPage />} />
@@ -58,6 +69,8 @@ export function App(): ReactNode {
             <Route path="/food/meals" element={<MealsPage />} />
             <Route path="/body" element={<BodyPage />} />
             <Route path="/body/measurements" element={<MeasurementsPage />} />
+            <Route path="/body/photos" element={<PhotosPage />} />
+            <Route path="/glance" element={<GlancePage />} />
             <Route path="/review" element={<ReviewPage />} />
             <Route path="/review/:week" element={<ReviewPage />} />
             <Route path="/progress" element={<ProgressPage />} />

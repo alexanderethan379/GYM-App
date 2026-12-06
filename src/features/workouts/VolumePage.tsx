@@ -4,9 +4,11 @@ import { useActiveProgramme, useCoachConfig, useExercises, useProfile } from '..
 import { countHardSets, plannedWeeklySets, regionTotals, volumeRule, volumeTable, type MuscleSets } from '../../coach/rules/volume';
 import { db } from '../../db/db';
 import { alive } from '../../db/repo';
-import { MUSCLE_LABELS } from '../../domain/muscles';
+import { heatFor, type Heat } from '../../domain/heatmap';
+import { MUSCLE_LABELS, type Muscle } from '../../domain/muscles';
 import { startOfWeek } from '../../lib/dates';
 import { formatNumber } from '../../lib/format';
+import { BodyMap, HeatLegend } from '../../ui/BodyMap';
 import { Card, Empty, PageHeader } from '../../ui/kit';
 import { RecommendationCard } from '../../ui/RecommendationCard';
 
@@ -16,6 +18,7 @@ export function VolumePage(): ReactNode {
   const exercises = useExercises();
   const config = useCoachConfig();
   const [mode, setMode] = useState<'week' | 'plan'>('week');
+  const [selected, setSelected] = useState<Muscle | undefined>();
 
   const weekSets = useLiveQuery(async () => {
     const from = startOfWeek(new Date()).toISOString();
@@ -51,8 +54,13 @@ export function VolumePage(): ReactNode {
     label,
     confidence: mode === 'plan' ? 'high' : daysIntoWeek >= 6 ? 'medium' : 'low',
   });
-  const rows = volumeTable(sets, profile.priorityMuscles, config).filter((r) => r.sets > 0 || r.target.min > 0);
   const regions = regionTotals(sets);
+  const table = volumeTable(sets, profile.priorityMuscles, config);
+  const heat = Object.fromEntries(table.map((r) => [r.muscle, heatFor(r.sets, r.target)])) as Record<Muscle, Heat>;
+  const sel = selected ? table.find((r) => r.muscle === selected) : undefined;
+  const onTarget = table.filter((r) => r.target.min > 0 && heat[r.muscle].status === 'in-range').length;
+  const targeted = table.filter((r) => r.target.min > 0).length;
+  const rows = table.filter((r) => r.sets > 0 || r.target.min > 0);
   const scaleMax = Math.max(22, ...rows.map((r) => r.sets));
 
   return (
@@ -75,6 +83,42 @@ export function VolumePage(): ReactNode {
           Hard sets per muscle. Primary muscle = 1 set, secondary = {config.training.secondaryMuscleWeight}. Shaded band = target.
           {mode === 'week' && daysIntoWeek < 6 && ' The week is not over yet, so low numbers are expected.'}
         </p>
+        <Card className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <span className="eyebrow">Muscle map</span>
+            <span className="num text-xs text-muted">
+              {onTarget} of {targeted} on target
+            </span>
+          </div>
+          <BodyMap heat={heat} {...(selected && { selected })} onSelect={(m) => setSelected((cur) => (cur === m ? undefined : m))} />
+          <HeatLegend />
+          <div className="min-h-12 rounded-xl bg-surface-2 px-3 py-2 text-sm" aria-live="polite">
+            {sel ? (
+              <>
+                <p className="flex justify-between font-semibold">
+                  <span>
+                    {MUSCLE_LABELS[sel.muscle]}
+                    {sel.priority && <span className="text-accent"> ★ priority</span>}
+                  </span>
+                  <span className="num">
+                    {formatNumber(sel.sets)} <span className="font-normal text-muted">/ {sel.target.min}–{sel.target.max}</span>
+                  </span>
+                </p>
+                <p className="text-xs text-muted">
+                  {heat[sel.muscle].status === 'above'
+                    ? `${formatNumber(sel.sets - sel.target.max)} sets over the top of the target`
+                    : heat[sel.muscle].setsToMin > 0
+                      ? `${formatNumber(heat[sel.muscle].setsToMin)} more hard sets to reach the minimum`
+                      : sel.target.min === 0 && sel.sets === 0
+                        ? 'No minimum: indirect work covers it'
+                        : 'On target'}
+                </p>
+              </>
+            ) : (
+              <p className="pt-1.5 text-center text-xs text-muted">Tap a muscle for its sets and target.</p>
+            )}
+          </div>
+        </Card>
         <Card>
           <div className="mb-3 flex justify-between text-sm">
             <span>Upper {formatNumber(regions.upper)}</span>

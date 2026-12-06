@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Recommendation } from '../../coach/types';
-import { setCalorieTarget } from '../../db/coachRepo';
+import { endDeload, setCalorieTarget, startDeload } from '../../db/coachRepo';
 import { formatThousands } from '../../lib/format';
 import { RecommendationCard } from '../../ui/RecommendationCard';
 
@@ -46,6 +46,20 @@ export function CoachCard({ rec }: { rec: Recommendation }): ReactNode {
     action = (
       <button type="button" className={cls} onClick={() => navigate('/review')}>
         Open review
+      </button>
+    );
+  } else if (a?.kind === 'start-deload') {
+    action = applied ? (
+      <span className="text-sm text-accent">Deload started: targets updated</span>
+    ) : (
+      <button type="button" className={cls} onClick={() => void startDeload(a.days).then(() => setApplied(true))}>
+        Start {a.days}-day deload
+      </button>
+    );
+  } else if (rec.id === 'deload:active') {
+    action = (
+      <button type="button" className="min-h-11 rounded-lg px-1 text-sm text-muted" onClick={() => void endDeload()}>
+        End deload early
       </button>
     );
   } else if (a?.kind === 'check-weigh-ins') {
