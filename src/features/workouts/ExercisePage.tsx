@@ -1,3 +1,4 @@
+import { CHART } from '../../ui/chart';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -46,7 +47,7 @@ export function ExercisePage(): ReactNode {
   const chart = summaries.map((s) => ({ day: formatShortDay(s.at), e1rm: Math.round(s.e1rm * 10) / 10 }));
 
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title={exercise.name} />
       <div className="space-y-4 px-4">
         <p className="text-sm text-muted">
@@ -66,11 +67,11 @@ export function ExercisePage(): ReactNode {
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chart} margin={{ left: -20, right: 8, top: 4, bottom: 0 }}>
-                  <CartesianGrid stroke="#263142" vertical={false} />
-                  <XAxis dataKey="day" tick={{ fill: '#8b98aa', fontSize: 11 }} interval="preserveStartEnd" />
-                  <YAxis domain={['auto', 'auto']} tick={{ fill: '#8b98aa', fontSize: 11 }} />
-                  <Tooltip contentStyle={{ background: '#1a2230', border: '1px solid #263142', borderRadius: 8 }} />
-                  <Line type="monotone" dataKey="e1rm" stroke="#34d399" strokeWidth={2} dot={{ r: 3 }} />
+                  <CartesianGrid stroke={CHART.grid} vertical={false} />
+                  <XAxis dataKey="day" tick={CHART.tick} interval="preserveStartEnd" />
+                  <YAxis domain={['auto', 'auto']} tick={CHART.tick} />
+                  <Tooltip contentStyle={CHART.tooltip.contentStyle} />
+                  <Line type="monotone" dataKey="e1rm" stroke={CHART.accent} strokeWidth={2} dot={{ r: 3 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -129,7 +130,7 @@ export function ExercisesPage(): ReactNode {
   if (!exercises) return <Empty>Loading…</Empty>;
   const list = [...exercises.values()].sort((a, b) => (stats?.get(b.id)?.sessions ?? 0) - (stats?.get(a.id)?.sessions ?? 0) || a.name.localeCompare(b.name));
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title="Exercises" />
       <ul className="space-y-2 px-4">
         {list.map((ex) => {

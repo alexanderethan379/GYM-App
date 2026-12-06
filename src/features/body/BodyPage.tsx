@@ -1,3 +1,4 @@
+import { CHART } from '../../ui/chart';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -35,7 +36,7 @@ export function BodyPage(): ReactNode {
   const chart = series.slice(-42).map((p) => ({ day: formatShortDay(p.date), raw: p.raw, trend: Math.round(p.trend * 100) / 100 }));
 
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title="Body" />
       <div className="space-y-4 px-4">
         <Card>
@@ -96,12 +97,12 @@ export function BodyPage(): ReactNode {
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={chart} margin={{ left: -20, right: 8, top: 4, bottom: 0 }}>
-                  <CartesianGrid stroke="#263142" vertical={false} />
-                  <XAxis dataKey="day" tick={{ fill: '#8b98aa', fontSize: 11 }} interval="preserveStartEnd" />
-                  <YAxis domain={['dataMin - 0.5', 'dataMax + 0.5']} tick={{ fill: '#8b98aa', fontSize: 11 }} tickFormatter={(v: number) => v.toFixed(1)} />
-                  <Tooltip contentStyle={{ background: '#1a2230', border: '1px solid #263142', borderRadius: 8 }} />
-                  <Scatter dataKey="raw" fill="#8b98aa" />
-                  <Line type="monotone" dataKey="trend" stroke="#34d399" strokeWidth={2.5} dot={false} />
+                  <CartesianGrid stroke={CHART.grid} vertical={false} />
+                  <XAxis dataKey="day" tick={CHART.tick} interval="preserveStartEnd" />
+                  <YAxis domain={['dataMin - 0.5', 'dataMax + 0.5']} tick={CHART.tick} tickFormatter={(v: number) => v.toFixed(1)} />
+                  <Tooltip contentStyle={CHART.tooltip.contentStyle} />
+                  <Scatter dataKey="raw" fill={CHART.muted} />
+                  <Line type="monotone" dataKey="trend" stroke={CHART.accent} strokeWidth={2.5} dot={false} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

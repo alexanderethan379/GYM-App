@@ -5,7 +5,7 @@ import { formatNumber } from '../../lib/format';
 
 const ROWS = [
   { key: 'kcal', label: 'Calories', unit: 'kcal', colour: 'bg-accent' },
-  { key: 'protein', label: 'Protein', unit: 'g', colour: 'bg-sky-400' },
+  { key: 'protein', label: 'Protein', unit: 'g', colour: 'bg-info' },
   { key: 'carbs', label: 'Carbs', unit: 'g', colour: 'bg-amber-400' },
   { key: 'fat', label: 'Fat', unit: 'g', colour: 'bg-rose-400' },
 ] as const;

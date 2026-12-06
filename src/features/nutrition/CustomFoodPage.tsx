@@ -86,7 +86,7 @@ function CustomFoodForm({ food }: { food?: Food }): ReactNode {
   }
 
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title={food ? 'Edit food' : 'New food'} right={<Button variant="ghost" onClick={() => navigate(-1)}>Cancel</Button>} />
       <form
         className="space-y-4 px-4"

@@ -1,5 +1,9 @@
-import type { ReactNode } from 'react';
-import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { ActionDock, dockHidden } from './ActionDock';
+import { SectionMenuProvider } from './SectionMenu';
+import { PrsPage } from '../features/progress/PrsPage';
+import { ProgressionPage } from '../features/progress/ProgressionPage';
 import { BodyPage } from '../features/body/BodyPage';
 import { MeasurementsPage } from '../features/body/MeasurementsPage';
 import { ProgressPage } from '../features/review/ProgressPage';
@@ -21,43 +25,22 @@ import { SessionPage } from '../features/workouts/SessionPage';
 import { TrainPage } from '../features/workouts/TrainPage';
 import { VolumePage } from '../features/workouts/VolumePage';
 
-const TABS = [
-  { to: '/', label: 'Today', icon: '◎' },
-  { to: '/train', label: 'Train', icon: '▲' },
-  { to: '/food', label: 'Food', icon: '◐' },
-  { to: '/body', label: 'Body', icon: '◆' },
-  { to: '/settings', label: 'Settings', icon: '≡' },
-] as const;
-
-function BottomNav(): ReactNode {
-  return (
-    <nav className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur">
-      <ul className="mx-auto grid h-16 max-w-lg grid-cols-5">
-        {TABS.map((t) => (
-          <li key={t.to}>
-            <NavLink
-              to={t.to}
-              end={t.to === '/'}
-              className={({ isActive }) =>
-                `flex h-full flex-col items-center justify-center text-xs ${isActive ? 'text-accent' : 'text-muted'}`
-              }
-            >
-              <span className="text-lg leading-none" aria-hidden>
-                {t.icon}
-              </span>
-              {t.label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+/** Keeps the --dock CSS variable in step with the dock, so fixed bottom bars sit above it. */
+function DockSpacing(): null {
+  const { pathname } = useLocation();
+  const hidden = dockHidden(pathname);
+  useEffect(() => {
+    document.documentElement.style.setProperty('--dock', hidden ? 'env(safe-area-inset-bottom)' : 'calc(84px + env(safe-area-inset-bottom))');
+  }, [hidden]);
+  return null;
 }
 
 export function App(): ReactNode {
   return (
     <BrowserRouter>
       <RestTimerProvider>
+        <SectionMenuProvider>
+        <DockSpacing />
         <main className="mx-auto min-h-full max-w-lg">
           <Routes>
             <Route path="/" element={<TodayPage />} />
@@ -78,6 +61,8 @@ export function App(): ReactNode {
             <Route path="/review" element={<ReviewPage />} />
             <Route path="/review/:week" element={<ReviewPage />} />
             <Route path="/progress" element={<ProgressPage />} />
+            <Route path="/progression" element={<ProgressionPage />} />
+            <Route path="/prs" element={<PrsPage />} />
             <Route path="/blocks" element={<BlocksPage />} />
             <Route path="/cardio" element={<CardioPage />} />
             <Route path="/settings" element={<SettingsPage />} />
@@ -85,7 +70,8 @@ export function App(): ReactNode {
           </Routes>
         </main>
         <RestTimerBar />
-        <BottomNav />
+        <ActionDock />
+        </SectionMenuProvider>
       </RestTimerProvider>
     </BrowserRouter>
   );

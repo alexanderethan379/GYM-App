@@ -83,8 +83,8 @@ export function ProgressPage(): ReactNode {
     });
 
   return (
-    <div className="pb-24">
-      <PageHeader title="Progress" />
+    <div className="pb-dock">
+      <PageHeader title="Charts" />
       <div className="space-y-4 px-4">
         <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1" role="tablist" aria-label="Range">
           {RANGES.map((r) => (
@@ -93,7 +93,7 @@ export function ProgressPage(): ReactNode {
               type="button"
               role="tab"
               aria-selected={weeks === r}
-              className={`min-h-11 rounded-lg text-sm font-semibold ${weeks === r ? 'bg-accent text-black' : 'text-muted'}`}
+              className={`min-h-11 rounded-lg text-sm font-semibold ${weeks === r ? 'bg-accent text-accent-ink' : 'text-muted'}`}
               onClick={() => setWeeks(r)}
             >
               {r} weeks

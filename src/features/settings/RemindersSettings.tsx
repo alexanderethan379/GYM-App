@@ -30,7 +30,7 @@ export function RemindersSettings(): ReactNode {
           return (
             <li key={k}>
               <label className="flex min-h-11 items-center gap-3">
-                <input type="checkbox" className="h-5 w-5 accent-emerald-400" checked={on} onChange={() => setKinds(on ? kinds.filter((x) => x !== k) : [...kinds, k])} />
+                <input type="checkbox" className="h-5 w-5 accent-accent" checked={on} onChange={() => setKinds(on ? kinds.filter((x) => x !== k) : [...kinds, k])} />
                 <span className="flex-1">{REMINDER_LABELS[k]}</span>
                 <span className="text-sm text-muted">{on ? (k === 'review' ? 'Sun 19:00' : times.join(', ')) : ''}</span>
               </label>

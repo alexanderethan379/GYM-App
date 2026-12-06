@@ -50,7 +50,7 @@ export function ReviewPage(): ReactNode {
   const canNext = addDays(weekStart, 7) <= thisWeek;
 
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title="Weekly review" />
       <div className="space-y-4 px-4">
         <div className="flex items-center justify-between">
@@ -189,7 +189,7 @@ function ReviewBody({ review: r }: { review: WeeklyReview }): ReactNode {
         <h2 className="mb-2 font-semibold">Hard sets per muscle</h2>
         <ul className="space-y-1.5 text-sm">
           {priority.map((row) => {
-            const tone = row.status === 'in-range' ? 'bg-accent' : row.status === 'below' ? 'bg-warn' : 'bg-sky-400';
+            const tone = row.status === 'in-range' ? 'bg-accent' : row.status === 'below' ? 'bg-warn' : 'bg-info';
             const max = Math.max(22, row.sets);
             return (
               <li key={row.muscle}>
@@ -199,7 +199,7 @@ function ReviewBody({ review: r }: { review: WeeklyReview }): ReactNode {
                     {row.priority && <span className="ml-1 text-xs text-accent">priority</span>}
                   </span>
                   <span className="text-muted">
-                    <strong className="text-white">{formatNumber(row.sets, 1)}</strong> / {row.target.min}–{row.target.max}
+                    <strong className="text-ink">{formatNumber(row.sets, 1)}</strong> / {row.target.min}–{row.target.max}
                   </span>
                 </div>
                 <div className="relative mt-0.5 h-2 overflow-hidden rounded-full bg-surface-2">

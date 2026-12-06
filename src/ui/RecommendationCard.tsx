@@ -5,7 +5,7 @@ import { Badge } from './kit';
 const CATEGORY: Record<RecommendationCategory, { label: string; dot: string }> = {
   training: { label: 'Training', dot: 'bg-accent' },
   nutrition: { label: 'Food', dot: 'bg-amber-400' },
-  cardio: { label: 'Cardio', dot: 'bg-sky-400' },
+  cardio: { label: 'Cardio', dot: 'bg-info' },
   body: { label: 'Body', dot: 'bg-fuchsia-400' },
   recovery: { label: 'Recovery', dot: 'bg-violet-400' },
 };

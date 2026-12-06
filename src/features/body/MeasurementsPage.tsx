@@ -36,7 +36,7 @@ export function MeasurementsPage(): ReactNode {
   const rec = waistRule(rows, weighIns, config);
 
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title="Measurements" />
       <div className="space-y-4 px-4">
         <Card>

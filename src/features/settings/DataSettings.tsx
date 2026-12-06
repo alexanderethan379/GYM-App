@@ -61,7 +61,7 @@ export function DataSettings(): ReactNode {
       <p className="text-sm text-muted">Everything lives on this phone only. Export a backup now and then (e.g. to iCloud Drive or Google Drive) so a lost phone doesn't lose your history.</p>
 
       <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" className="h-5 w-5 accent-emerald-400" checked={includePhotos} onChange={(e) => setIncludePhotos(e.target.checked)} />
+        <input type="checkbox" className="h-5 w-5 accent-accent" checked={includePhotos} onChange={(e) => setIncludePhotos(e.target.checked)} />
         <span>Include progress photos (bigger file)</span>
       </label>
       <Button
@@ -81,7 +81,7 @@ export function DataSettings(): ReactNode {
       <div className="grid grid-cols-[1fr_auto] items-end gap-2">
         <label>
           <Label>Spreadsheet (CSV)</Label>
-          <select className="min-h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-white" value={csvTable} onChange={(e) => setCsvTable(e.target.value as CsvTable)}>
+          <select className="min-h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-ink" value={csvTable} onChange={(e) => setCsvTable(e.target.value as CsvTable)}>
             {CSV_TABLES.map((t) => (
               <option key={t} value={t}>
                 {TABLE_LABELS[t]}

@@ -26,7 +26,7 @@ All data stays on your device (IndexedDB). There is no server, no login and no p
 - **Demo data:** Settings → *Load demo data* adds 3 weeks of workouts and weigh-ins.
 
 ### What works in Phase 2
-- **Food tab:** daily kcal / protein / carbs / fat bars against today's target, a training-day or rest-day badge, and a meal timeline (entries within 45 minutes are grouped into one meal). Swipe between days with ‹ ›.
+- **Food diary:** daily kcal / protein / carbs / fat bars against today's target, a training-day or rest-day badge, and a meal timeline (entries within 45 minutes are grouped into one meal). Swipe between days with ‹ ›.
 - **Targets:** Mifflin-St Jeor BMR × activity factor + 250 kcal, protein 2.0 g/kg, fat max(0.8 g/kg, 25 % of kcal), carbs fill the rest; +20 g carbs on training days, −60 g on rest days. Tap *How are these targets set?* for the working. Calories never go below BMR (guardrail). All values are editable in Settings → Nutrition targets.
 - **Add food:** one screen with a *When* field (defaults to now, always editable) and four tabs:
   - *Search:* favourites and recent foods first, your saved foods filter as you type, and **Search** also queries Open Food Facts (UK products). Results are cached on the phone, so repeat searches work offline.
@@ -35,7 +35,7 @@ All data stays on your device (IndexedDB). There is no server, no login and no p
   - *Meals:* log a saved meal in one tap.
 - **Quantities** in grams, servings ("pot (170 g)") or units ("slice", "egg"), with macros recalculating live. The last amount is remembered per food.
 - **Custom foods** from the label, per 100 g or per serving. 31 generic UK foods are pre-loaded so logging works offline from day one.
-- **Saved meals:** tap *Save as meal* under any logged meal; ★ favourites appear as one-tap buttons on the Food tab.
+- **Saved meals:** tap *Save as meal* under any logged meal; ★ favourites appear as one-tap buttons on the Food diary.
 - **Edit or delete** any entry (time, amount, or macros for quick adds), with Undo.
 - **Today screen:** macro progress card.
 - **Demo data** now includes 3 weeks of food diary (4–5 meals a day, timed around training) and a "Usual breakfast" saved meal.
@@ -98,7 +98,7 @@ Then open the URL on your phone. On iPhone use Safari → Share → *Add to Home
 
 ```
 src/
-  app/        App shell, routes, bottom nav, data hooks
+  app/        App shell, routes, section menu, action dock, data hooks
   features/   workouts, nutrition, cardio, body, coach, today, review, settings
   domain/     Pure logic: parser, strength maths, plates, rotation, bodyweight trend,
               nutrition maths, barcode validation, Open Food Facts mapping

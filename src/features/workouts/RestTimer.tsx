@@ -87,7 +87,7 @@ export function RestTimerBar(): ReactNode {
   const done = remaining === 0;
   const pct = total > 0 ? (1 - remaining / total) * 100 : 100;
   return (
-    <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-lg px-3">
+    <div className="fixed inset-x-0 bottom-[calc(var(--dock)+8px)] z-30 mx-auto max-w-lg px-3">
       <div
         className={`relative overflow-hidden rounded-2xl border ${done ? 'border-accent bg-accent/20' : 'border-line bg-surface-2'} shadow-lg`}
       >

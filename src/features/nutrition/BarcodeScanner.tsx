@@ -109,7 +109,7 @@ export default function BarcodeScanner({ onDetected, onCancel }: { onDetected: (
         <div className="relative overflow-hidden rounded-2xl bg-black">
           <video ref={video} className="aspect-[4/3] w-full object-cover" playsInline muted />
           <div className="pointer-events-none absolute inset-x-8 top-1/2 h-24 -translate-y-1/2 rounded-xl border-2 border-accent/80" />
-          <p className="absolute inset-x-0 bottom-2 text-center text-xs text-white/80">Hold the barcode inside the box</p>
+          <p className="absolute inset-x-0 bottom-2 text-center text-xs text-ink/80">Hold the barcode inside the box</p>
         </div>
       )}
       <Button className="w-full" onClick={onCancel}>

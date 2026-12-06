@@ -36,7 +36,7 @@ export function SettingsPage(): ReactNode {
   };
 
   return (
-    <div className="pb-24">
+    <div className="pb-dock">
       <PageHeader title="Settings" />
       <div className="space-y-4 px-4">
         <Card className="space-y-3">
@@ -222,7 +222,7 @@ function UnavailableSettings(): ReactNode {
       {rows.map((r, i) => (
         <div key={`${i}-${r.day}-${r.start}-${r.end}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
           <select
-            className="min-h-12 min-w-0 rounded-xl border border-line bg-surface-2 px-2 text-white"
+            className="min-h-12 min-w-0 rounded-xl border border-line bg-surface-2 px-2 text-ink"
             aria-label="Day"
             value={r.day}
             onChange={(e) => update(i, { day: Number(e.target.value) as Weekday })}
